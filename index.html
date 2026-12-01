@@ -1,0 +1,1913 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#F5F6F7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="亿阅">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%2317191C'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fff' font-family='Songti SC,SimSun,serif'%3E%E4%BA%BF%3C/text%3E%3C/svg%3E">
+<title>亿阅 · 本地阅读器</title>
+<style>
+/* ============ 主题变量 ============ */
+:root{
+  --fs:18px; --lh:1.9; --pad:22px;
+  --reader-font:"Songti SC","SimSun","Source Han Serif SC","Noto Serif CJK SC",Georgia,serif;
+  --r:16px;
+  --scrim:.66;
+  --bgimg:none;
+}
+/* 浅色：中性冷灰白，无彩 -------------------------------- */
+html[data-theme="light"]{
+  --bg:#F4F5F6; --bg2:#E9EBED; --text:#17191C; --dim:#71787F;
+  --card:#FFFFFF; --line:rgba(17,19,22,.09); --chrome:rgba(245,246,247,.84);
+  --accent:#17191C; --accent-soft:rgba(17,19,22,.055);
+  --hl:rgba(17,19,22,.11);
+  --shadow:0 10px 30px rgba(16,20,24,.10);
+}
+/* 深色：近黑石墨，文字微冷 ------------------------------- */
+html[data-theme="dark"]{
+  --bg:#0D0F11; --bg2:#1D2024; --text:#E7E9EB; --dim:#7E858D;
+  --card:#141618; --line:rgba(255,255,255,.09); --chrome:rgba(13,15,17,.82);
+  --accent:#E7E9EB; --accent-soft:rgba(255,255,255,.07);
+  --hl:rgba(255,255,255,.16);
+  --shadow:0 10px 30px rgba(0,0,0,.5);
+}
+html[data-theme="dark"] body{color-scheme:dark}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei",system-ui,sans-serif;
+  background:var(--bg); color:var(--text);
+  -webkit-font-smoothing:antialiased;
+  overscroll-behavior:none;
+  transition:background .3s,color .3s;
+}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+
+/* ============ 通用 ============ */
+.view{position:fixed;inset:0;display:flex;flex-direction:column;transition:opacity .22s ease,transform .28s cubic-bezier(.32,.72,0,1)}
+.hidden{display:none!important}
+.ghost{opacity:0;pointer-events:none}
+
+/* ============ 书架 ============ */
+#shelf{padding-top:env(safe-area-inset-top)}
+.shelf-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:18px 20px 12px;flex:0 0 auto;
+}
+.brand{display:flex;align-items:baseline;gap:9px}
+.brand h1{margin:0;font-size:23px;letter-spacing:.1em;font-weight:600;
+  font-family:var(--reader-font)}
+.brand span{font-size:11px;color:var(--dim);letter-spacing:.06em}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;
+  height:36px;padding:0 16px;border-radius:999px;
+  background:var(--accent);color:#fff;font-size:13.5px;font-weight:500;
+  box-shadow:0 4px 14px rgba(16,20,24,.22);
+  transition:transform .15s;
+}
+.pill:active{transform:scale(.95)}
+html[data-theme="dark"] .pill{color:#0D0F11}
+
+.shelf-meta{padding:0 20px 14px;font-size:12px;color:var(--dim);display:flex;gap:14px}
+.shelf-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 14px 40px}
+
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media(min-width:560px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:820px){.grid{grid-template-columns:repeat(4,1fr);max-width:900px;margin:0 auto}}
+@media(min-width:1100px){.grid{grid-template-columns:repeat(5,1fr)}}
+
+.book{position:relative;display:flex;flex-direction:column;gap:8px;animation:pop .3s both}
+@keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.cover{
+  position:relative;aspect-ratio:3/4.1;border-radius:6px 12px 12px 6px;
+  overflow:hidden;box-shadow:var(--shadow);
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:14px 12px 10px;color:#fff;
+  transition:transform .18s;
+}
+.cover:active{transform:scale(.975)}
+.cover::before{
+  content:"";position:absolute;inset:0;
+  background:
+    radial-gradient(circle at 85% 12%,rgba(255,255,255,.20),transparent 55%),
+    repeating-linear-gradient(115deg,rgba(255,255,255,.045) 0 1px,transparent 1px 9px);
+}
+.cover::after{
+  content:"";position:absolute;left:7px;top:0;bottom:0;width:1px;
+  background:rgba(255,255,255,.28);box-shadow:2px 0 6px rgba(0,0,0,.18);
+}
+.cover .ct{position:relative;font-family:var(--reader-font);font-size:15px;line-height:1.45;
+  font-weight:600;letter-spacing:.04em;
+  display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;
+  text-shadow:0 1px 3px rgba(0,0,0,.28)}
+.cover .cb{position:relative;display:flex;align-items:center;justify-content:space-between}
+.fbadge{font-size:9.5px;letter-spacing:.08em;padding:2.5px 6px;border-radius:4px;
+  background:rgba(255,255,255,.22);backdrop-filter:blur(4px);font-weight:600}
+.cover .ring{font-size:10px;opacity:.85;font-variant-numeric:tabular-nums}
+.book .bt{font-size:13px;line-height:1.4;font-weight:500;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.book .bm{font-size:11px;color:var(--dim);display:flex;gap:8px;align-items:center}
+.mini-bar{height:2.5px;border-radius:2px;background:var(--line);overflow:hidden;flex:1}
+.mini-bar i{display:block;height:100%;background:var(--accent);border-radius:2px}
+
+.empty{padding:56px 28px;text-align:center;color:var(--dim)}
+.empty .ico{font-size:44px;opacity:.35;margin-bottom:16px;font-family:var(--reader-font)}
+.empty h3{margin:0 0 8px;font-size:15px;color:var(--text);font-weight:500}
+.empty p{margin:0;font-size:12.5px;line-height:1.9}
+.chips{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:18px}
+.chip{font-size:11px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
+
+/* ============ 阅读器 ============ */
+#reader{background:var(--bg)}
+/* 自定义背景图：底层铺图，上层用主题色压一层遮罩保证可读性 */
+#reader.has-bg::before{
+  content:"";position:absolute;inset:0;z-index:0;
+  background-image:var(--bgimg);background-size:cover;background-position:center;
+  background-repeat:no-repeat;
+}
+#reader.has-bg::after{
+  content:"";position:absolute;inset:0;z-index:0;
+  background:var(--bg);opacity:var(--scrim);
+}
+.topbar{
+  position:absolute;top:0;left:0;right:0;z-index:30;
+  display:flex;align-items:center;gap:8px;
+  padding:calc(env(safe-area-inset-top) + 8px) 10px 10px;
+  background:var(--chrome);backdrop-filter:blur(16px) saturate(160%);
+  border-bottom:1px solid var(--line);
+  transform:translateY(-104%);transition:transform .26s cubic-bezier(.32,.72,0,1);
+}
+#reader.ui-on .topbar{transform:none}
+.icon-btn{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+  font-size:19px;color:var(--text);transition:background .15s}
+.icon-btn:active{background:var(--accent-soft)}
+.tb-title{flex:1;min-width:0;font-size:14.5px;font-weight:500;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;padding:0 4px}
+
+.scroller{position:absolute;inset:0;z-index:1;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;scroll-behavior:auto}
+#content{
+  max-width:44rem;margin:0 auto;
+  padding:calc(env(safe-area-inset-top) + 62px) var(--pad) calc(env(safe-area-inset-bottom) + 96px);
+  font-family:var(--reader-font);font-size:var(--fs);line-height:var(--lh);
+  color:var(--text);text-align:left;
+  word-break:break-word;overflow-wrap:break-word;
+}
+#content p{margin:0 0 .92em}
+#content h1,#content h2,#content h3,#content h4{
+  font-weight:600;line-height:1.45;margin:1.5em 0 .65em;text-align:left;letter-spacing:.02em}
+#content h1{font-size:1.42em}
+#content h2{font-size:1.26em}
+#content h3{font-size:1.12em}
+#content h4{font-size:1em;color:var(--dim)}
+#content .chap{margin-top:1.9em;padding-top:.6em;border-top:1px solid var(--line)}
+#content .chap:first-child{margin-top:.2em;padding-top:0;border-top:0}
+#content img{max-width:100%;height:auto;border-radius:8px;display:block;margin:1em auto}
+#content blockquote{margin:1em 0;padding:.2em 0 .2em 1em;border-left:3px solid var(--accent);
+  color:var(--dim);background:var(--accent-soft);border-radius:0 8px 8px 0}
+#content blockquote p:last-child{margin-bottom:0}
+#content pre{
+  margin:1em 0;padding:14px 15px;border-radius:10px;overflow-x:auto;
+  background:var(--bg2);border:1px solid var(--line);
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:.82em;line-height:1.65;text-align:left;color:var(--text)
+}
+#content code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:.86em;background:var(--bg2);padding:.12em .38em;border-radius:5px}
+#content pre code{background:none;padding:0;font-size:1em}
+#content ul,#content ol{margin:.85em 0;padding-left:1.5em}
+#content li{margin:.28em 0}
+#content hr{border:0;height:1px;background:var(--line);margin:1.8em 0}
+#content a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-soft)}
+#content .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:1em 0;border-radius:8px}
+#content table{border-collapse:collapse;font-size:.8em;width:100%}
+#content th,#content td{border:1px solid var(--line);padding:6px 9px;text-align:left;
+  min-width:3.4em;vertical-align:top;overflow-wrap:break-word}
+#content th{background:var(--bg2);font-weight:600;white-space:nowrap}
+#content td code{white-space:nowrap}
+#content mark.hit{background:var(--hl);color:inherit;border-radius:2px;padding:0 1px}
+#content mark.hit.cur{background:var(--accent);color:var(--bg)}
+
+.bottombar{
+  position:absolute;left:0;right:0;bottom:0;z-index:30;
+  background:var(--chrome);backdrop-filter:blur(16px) saturate(160%);
+  border-top:1px solid var(--line);
+  padding:10px 16px calc(env(safe-area-inset-bottom) + 10px);
+  transform:translateY(104%);transition:transform .26s cubic-bezier(.32,.72,0,1);
+}
+#reader.ui-on .bottombar{transform:none}
+.bb-p{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.bb-p span{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;min-width:38px}
+.bb-rail{flex:1;height:3px;border-radius:3px;background:var(--line);overflow:hidden}
+.bb-rail i{display:block;height:100%;background:var(--accent);border-radius:3px;transition:width .18s}
+.bb-act{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.bb-act button{display:flex;flex-direction:column;align-items:center;gap:5px;
+  padding:6px 0;border-radius:10px;font-size:10.5px;color:var(--dim);transition:background .15s}
+.bb-act button:active{background:var(--accent-soft)}
+.bb-act svg{width:19px;height:19px;display:block;fill:none;stroke:var(--text);
+  stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.bb-act .aa{font-family:Georgia,var(--reader-font);font-size:15.5px;line-height:19px;
+  height:19px;letter-spacing:-.5px;color:var(--text)}
+
+/* 首次提示 */
+.hint{
+  position:absolute;left:50%;bottom:26%;transform:translateX(-50%);
+  background:rgba(0,0,0,.74);color:#fff;font-size:12.5px;padding:9px 16px;
+  border-radius:999px;white-space:nowrap;z-index:40;pointer-events:none;
+  animation:fadeio 3.4s forwards}
+@keyframes fadeio{0%{opacity:0;transform:translate(-50%,8px)}12%,72%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+
+/* ============ 面板 ============ */
+.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.34);z-index:60;opacity:0;pointer-events:none;
+  transition:opacity .24s;backdrop-filter:blur(2px)}
+.backdrop.on{opacity:1;pointer-events:auto}
+.sheet{
+  position:fixed;left:0;right:0;bottom:0;z-index:70;
+  background:var(--card);border-radius:20px 20px 0 0;
+  max-height:78vh;display:flex;flex-direction:column;
+  transform:translateY(101%);transition:transform .3s cubic-bezier(.32,.72,0,1);
+  box-shadow:0 -10px 40px rgba(0,0,0,.18);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.sheet.on{transform:none}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;
+  padding:16px 18px 10px;flex:0 0 auto}
+.sheet-head .st{font-size:14px;font-weight:600}
+.sheet-head .sc{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;
+  color:var(--dim);font-size:15px}
+.sheet-head .sc:active{background:var(--line)}
+.sheet-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 18px 20px;font-size:13.5px}
+
+.toc-item{display:flex;gap:10px;padding:11px 8px;border-radius:9px;font-size:13.5px;
+  color:var(--text);line-height:1.45}
+.toc-item:active{background:var(--accent-soft)}
+.toc-item.on{color:var(--accent);font-weight:600;background:var(--accent-soft)}
+.toc-item .n{color:var(--dim);font-size:11px;min-width:22px;padding-top:2px;font-variant-numeric:tabular-nums}
+.toc-item.lv2{padding-left:22px}
+.toc-item.lv3{padding-left:38px;font-size:12.5px;color:var(--dim)}
+.toc-item.on.lv2,.toc-item.on.lv3{color:var(--accent)}
+
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;
+  border-bottom:1px solid var(--line)}
+.set-row:last-child{border-bottom:0}
+.set-row .lb{font-size:13px;color:var(--text);flex:0 0 auto;width:52px}
+.stepper{display:flex;align-items:center;gap:2px;background:var(--bg2);border-radius:10px;padding:2px}
+.stepper button{width:36px;height:32px;border-radius:8px;font-size:17px;display:grid;place-items:center;color:var(--text)}
+.stepper button:active{background:var(--card)}
+.stepper .v{min-width:46px;text-align:center;font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;height:28px;background:none;flex:1}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+  background:var(--accent);margin-top:-7.5px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.seg{display:flex;gap:6px}
+.seg button{padding:7px 13px;border-radius:9px;font-size:12.5px;background:var(--bg2);color:var(--dim)}
+.seg button.on{background:var(--accent);color:#fff}
+html[data-theme="dark"] .seg button.on{color:#0D0F11}
+.swatches{display:flex;gap:9px}
+.sw{width:34px;height:34px;border-radius:50%;border:2px solid transparent;position:relative;
+  transition:transform .15s}
+.sw.on{border-color:var(--accent);transform:scale(1.06)}
+.sw:active{transform:scale(.94)}
+.seg button .dot{display:inline-block;width:9px;height:9px;border-radius:50%;
+  border:1px solid transparent;margin-right:6px;vertical-align:-1px}
+
+.search-box{display:flex;align-items:center;gap:9px;background:var(--bg2);border-radius:12px;padding:0 12px;
+  height:42px;margin-bottom:10px}
+.search-box input{flex:1;background:none;border:0;outline:none;font-size:14px;color:var(--text)}
+.search-box input::placeholder{color:var(--dim)}
+.sr-count{font-size:11.5px;color:var(--dim);padding:0 4px 10px;display:flex;justify-content:space-between;align-items:center}
+.sr-count .navs{display:flex;gap:6px}
+.sr-count .navs button{width:30px;height:28px;border-radius:8px;background:var(--bg2);font-size:12px;color:var(--text)}
+.result{padding:11px 10px;border-radius:9px;font-size:12.5px;line-height:1.6;color:var(--dim);
+  border-bottom:1px solid var(--line)}
+.result:active{background:var(--accent-soft)}
+.result b{color:var(--text);font-weight:500}
+.result em{font-style:normal;color:var(--accent)}
+
+.mark-item{display:flex;gap:12px;padding:13px 6px;border-bottom:1px solid var(--line)}
+.mark-item:active{background:var(--accent-soft)}
+.mark-item .mt{flex:1;font-size:12.8px;line-height:1.6;color:var(--dim);
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mark-item .md{font-size:10.5px;color:var(--dim);opacity:.75;margin-top:4px}
+.mark-del{color:var(--dim);font-size:15px;padding:0 4px;align-self:flex-start}
+.section-title{font-size:11px;color:var(--dim);letter-spacing:.1em;padding:14px 0 8px}
+
+/* 动作菜单 */
+.act-list button{display:flex;align-items:center;gap:12px;width:100%;padding:14px 6px;
+  font-size:14px;border-bottom:1px solid var(--line);text-align:left}
+.act-list button:last-child{border-bottom:0}
+.act-list button:active{background:var(--accent-soft)}
+.act-list .ai{width:22px;text-align:center;font-family:var(--reader-font);color:var(--accent)}
+.act-list button.danger{color:#c0392b}
+.act-list button.danger .ai{color:#c0392b}
+
+/* 提示条 */
+#toast{position:fixed;left:50%;bottom:74px;transform:translate(-50%,14px);z-index:99;
+  background:rgba(24,27,30,.92);color:#F2F4F6;font-size:12.5px;padding:10px 18px;border-radius:12px;
+  opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;max-width:82vw;text-align:center;
+  line-height:1.5;backdrop-filter:blur(8px)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* 加载遮罩 */
+#loader{position:fixed;inset:0;z-index:95;background:var(--bg);display:flex;
+  flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  opacity:0;pointer-events:none;transition:opacity .2s}
+#loader.on{opacity:1;pointer-events:auto}
+.spin{width:26px;height:26px;border:2px solid var(--line);border-top-color:var(--accent);
+  border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#loaderTxt{font-size:12.5px;color:var(--dim)}
+</style>
+</head>
+<body>
+
+<!-- ================= 书架 ================= -->
+<section id="shelf" class="view">
+  <div class="shelf-head">
+    <div class="brand"><h1>亿阅</h1><span>LOCAL READER</span></div>
+    <button class="pill" id="btnImport"><span style="font-size:16px;line-height:1">＋</span> 导入</button>
+  </div>
+  <div class="shelf-meta"><span id="shelfCount">0 本</span><span id="shelfTip">支持 TXT / MD / DOCX / EPUB / RTF / HTML</span></div>
+  <div class="shelf-body" id="shelfBody"><div class="grid" id="grid"></div></div>
+</section>
+
+<!-- ================= 阅读器 ================= -->
+<section id="reader" class="view hidden">
+  <div class="topbar">
+    <button class="icon-btn" id="btnBack"><svg viewBox="0 0 24 24" style="width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="tb-title" id="tbTitle"></div>
+    <button class="icon-btn" id="btnMore"><svg viewBox="0 0 24 24" style="width:22px;height:22px;fill:currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>
+  </div>
+  <div class="scroller" id="scroller"><article id="content"></article></div>
+  <div class="bottombar">
+    <div class="bb-p">
+      <span id="bbPct">0.0%</span>
+      <div class="bb-rail"><i id="bbFill" style="width:0"></i></div>
+      <span id="bbLeft" style="text-align:right"></span>
+    </div>
+    <div class="bb-act">
+      <button data-act="toc"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>目录</button>
+      <button data-act="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.4"/><path d="M15.8 15.8l4.2 4.2"/></svg>搜索</button>
+      <button data-act="marks"><svg viewBox="0 0 24 24"><path d="M7 4.5h10v15.5l-5-3.8-5 3.8z"/></svg>书签</button>
+      <button data-act="settings"><span class="aa">Aa</span>设置</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 面板 ================= -->
+<div class="backdrop" id="backdrop"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-head"><div class="st" id="sheetTitle"></div><button class="sc" id="sheetClose">✕</button></div>
+  <div class="sheet-body" id="sheetBody"></div>
+</div>
+
+<div id="toast"></div>
+<div id="loader"><div class="spin"></div><div id="loaderTxt">正在解析…</div></div>
+<input type="file" id="picker" multiple hidden
+  accept=".txt,.text,.md,.markdown,.mdown,.docx,.docm,.epub,.rtf,.html,.htm,.xhtml,.json,.csv,.log,.xml,.yml,.yaml,.ini,.css,.js,.ts,.py,.java,.c,.cpp,.h,.tex,.srt,.ass">
+<input type="file" id="bgPicker" accept="image/*" hidden>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   0. 工具
+   ============================================================ */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.prototype.slice.call((r || document).querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const fmtSize = n => n < 1024 ? n + ' B' : n < 1048576 ? (n/1024).toFixed(1) + ' KB' : (n/1048576).toFixed(1) + ' MB';
+function hashCode(s){ let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
+function uid(){ return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
+
+let toastTimer;
+function toast(msg, ms){
+  const el = $('#toast');
+  el.textContent = msg; el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), ms || 2000);
+}
+function loading(on, txt){
+  $('#loaderTxt').textContent = txt || '正在解析…';
+  $('#loader').classList.toggle('on', !!on);
+}
+
+/* ============================================================
+   0.5 简繁转换（由 OpenCC 字典精简而来：单字表 + 歧义词组表）
+   ============================================================ */
+var S2T_CHARS="㐷傌㐹㑶㐽偑㑇㑳㑈倲㑔㑯㑩儸㓥劏㓰劃㔉劚㖊噚㖞喎㘎㘚㚯㜄㛀媰㛣㜏㛤孋㟆㠏㟥嵾㡎幓㤘㥮㤽懤㥪慺㧏掆㧐㩳㧑撝㧟擓㧰擽㨫㩜㭎棡㭏椲㭤樢㭴樫㱩殰㱮殨㲿瀇㳔濧㳕灡㳠澾㳡濄㳽瀰㴋潚㶉鸂㶶燶㶽煱㺍獱㻅璯䀥䁻䁖瞜䂵碽䃅磾䅉稏䅟穇䇲筴䉤籔䌶䊷䌷紬䌸縳䌹絅䌺䋙䌻䋚䌼綐䌽綵䌾䋻䌿䋹䍀繿䍁繸䍠䍦䎬䎱䏝膞䓓薵䓕薳䓖藭䓨罃䗖螮䙌䙡䙓襬䜣訢䜤鿁䜧䜀䜩讌䝙貙䞍䝼䞐賰䟢躎䥺釾䥽鏺䥾䥱䦂䥇䦃鐯䦅鐥䦆钁䦶䦛䦷䦟䩄靦䯄騧䯅䯀䲝䱽䲟鮣䲠鰆䲡鰌䲢鰧䲣䱷䴓鳾䴔鵁䴕鴷䴖鶄䴗鶪䴘鷉䴙鸊䶮龑万萬与與丑醜专專业業丛叢东東丝絲丢丟两兩严嚴丧喪个個丰豐临臨为為丽麗举舉么麼义義乌烏乐樂乔喬习習乡鄉书書买買乱亂争爭于於亏虧云雲亘亙亚亞产產亩畝亲親亵褻亸嚲亿億仅僅仆僕从從仑侖仓倉仪儀们們价價众眾优優伙夥会會伛傴伞傘伟偉传傳伡俥伣俔伤傷伥倀伦倫伧傖伪偽伫佇体體余餘佣傭佥僉侠俠侣侶侥僥侦偵侧側侨僑侩儈侪儕侬儂侭儘俣俁俦儔俨儼俩倆俪儷俫倈俭儉债債倾傾偬傯偻僂偾僨偿償傤儎傥儻傧儐储儲傩儺儿兒兑兌兖兗党黨兰蘭关關兴興兹茲养養兽獸冁囅内內冈岡册冊写寫军軍农農冯馮冲衝决決况況冻凍净淨凄悽准準凉涼减減凑湊凛凜几幾凤鳳凫鳧凭憑凯凱凶兇击擊凿鑿刍芻划劃刘劉则則刚剛创創删刪别別刬剗刭剄刹剎刽劊刾㓨刿劌剀剴剂劑剐剮剑劍剥剝剧劇劝勸办辦务務劢勱动動励勵劲勁劳勞势勢勋勳勚勩匀勻匦匭匮匱区區医醫华華协協单單卖賣占佔卢盧卤滷卧臥卫衛却卻卺巹厂廠厅廳历歷厉厲压壓厌厭厍厙厐龎厕廁厘釐厢廂厣厴厦廈厨廚厩廄厮廝县縣叁叄参參叆靉叇靆双雙发發变變叙敘叠疊台臺叶葉号號叹嘆叽嘰吁籲吃吃后後吓嚇吕呂吗嗎吨噸听聽启啟吴吳呐吶呒嘸呓囈呕嘔呖嚦呗唄员員呙咼呛嗆呜嗚咏詠咙嚨咛嚀咝噝咤吒咨諮咸鹹响響哑啞哒噠哓嘵哔嗶哕噦哗譁哙噲哜嚌哝噥哟喲唇唇唛嘜唝嗊唠嘮唡啢唢嗩唤喚啧嘖啬嗇啭囀啮齧啯嘓啰囉啴嘽啸嘯喷噴喽嘍喾嚳嗫囁嗳噯嘘噓嘤嚶嘱囑噜嚕嚣囂团團园園囱囪围圍囵圇国國图圖圆圓圣聖圹壙场場坏壞块塊坚堅坛壇坜壢坝壩坞塢坟墳坠墜垄壟垅壠垆壚垒壘垦墾垩堊垫墊垭埡垯墶垱壋垲塏垴堖埘塒埙壎埚堝堑塹堕墮塆壪墙牆壮壯声聲壳殼壶壺壸壼处處备備复復够夠头頭夸誇夹夾夺奪奁奩奂奐奋奮奖獎奥奧妆妝妇婦妈媽妩嫵妪嫗妫媯姗姍姹奼娄婁娅婭娆嬈娇嬌娈孌娱娛娲媧娴嫻婳嫿婴嬰婵嬋婶嬸媪媼媭嬃嫒嬡嫔嬪嫱嬙嬷嬤孙孫学學孪孿宁寧宝寶实實宠寵审審宪憲宫宮宽寬宾賓寝寢对對寻尋导導寿壽将將尔爾尘塵尝嘗尧堯尴尷尸屍尽盡层層屃屓屉屜届屆属屬屡屢屦屨屿嶼岁歲岂豈岖嶇岗崗岘峴岚嵐岛島岩巖岭嶺岳嶽岽崬岿巋峃嶨峄嶧峡峽峣嶢峤嶠峥崢峦巒峰峰崂嶗崃崍崄嶮崭嶄嵘嶸嵚嶔嵝嶁巅巔巩鞏巯巰币幣帅帥师師帏幃帐帳帘簾帜幟带帶帧幀帮幫帱幬帻幘帼幗幂冪干幹并並广廣庄莊庆慶床床庐廬庑廡库庫应應庙廟庞龐废廢庼廎廪廩开開异異弃棄弑弒张張弥彌弪弳弯彎弹彈强強归歸当當录錄彟彠彦彥彨彲彻徹征徵径徑徕徠忆憶忏懺忧憂忾愾怀懷态態怂慫怃憮怄慪怅悵怆愴怜憐总總怼懟怿懌恋戀恒恆恳懇恶惡恸慟恹懨恺愷恻惻恼惱恽惲悦悅悫愨悬懸悭慳悮悞悯憫惊驚惧懼惨慘惩懲惫憊惬愜惭慚惮憚惯慣愠慍愤憤愦憒愿願慑懾慭憖懑懣懒懶懔懍戆戇戋戔戏戲戗戧战戰戬戩戯戱户戶扑撲执執扩擴扪捫扫掃扬揚扰擾抚撫抛拋抟摶抠摳抡掄抢搶护護报報担擔拟擬拢攏拣揀拥擁拦攔拧擰拨撥择擇挂掛挚摯挛攣挜掗挝撾挞撻挟挾挠撓挡擋挢撟挣掙挤擠挥揮挦撏捝挩捞撈损損捡撿换換捣搗据據掳擄掴摑掷擲掸撣掺摻掼摜揽攬揾搵揿撳搀攙搁擱搂摟搄揯搅攪携攜摄攝摅攄摆擺摇搖摈擯摊攤撄攖撑撐撵攆撷擷撸擼撺攛擜㩵擞擻攒攢敌敵敚敓敛斂敩斆数數斋齋斓斕斗鬥斩斬断斷无無旧舊时時旷曠旸暘昙曇昵暱昼晝昽曨显顯晋晉晒曬晓曉晔曄晕暈晖暉暂暫暧曖术術朴樸机機杀殺杂雜权權杠槓条條来來杨楊杩榪杰傑极極构構枞樅枢樞枣棗枥櫪枧梘枨棖枪槍枫楓枭梟柜櫃柠檸柽檉栀梔栅柵标標栈棧栉櫛栊櫳栋棟栌櫨栎櫟栏欄树樹栖棲样樣栾欒桠椏桡橈桢楨档檔桤榿桥橋桦樺桧檜桨槳桩樁桪樳梦夢梼檮梾棶梿槤检檢棁梲棂欞椁槨椝槼椟櫝椠槧椢槶椤欏椫樿椭橢椮槮楼樓榄欖榅榲榇櫬榈櫚榉櫸榝樧槚檟槛檻槟檳槠櫧横橫樯檣樱櫻橥櫫橱櫥橹櫓橼櫞檩檁欢歡欤歟欧歐歼殲殁歿殇殤残殘殒殞殓殮殚殫殡殯殴毆毁毀毂轂毕畢毙斃毡氈毵毿氇氌气氣氢氫氩氬氲氳汇匯汉漢汤湯汹洶沄澐沟溝没沒沣灃沤漚沥瀝沦淪沧滄沨渢沩溈沪滬泞濘泪淚泶澩泷瀧泸瀘泺濼泻瀉泼潑泽澤泾涇洁潔洒灑洼窪浃浹浅淺浆漿浇澆浈湞浉溮浊濁测測浍澮济濟浏瀏浐滻浑渾浒滸浓濃浔潯浕濜涂塗涌湧涚涗涛濤涝澇涞淶涟漣涠潿涡渦涢溳涣渙涤滌润潤涧澗涨漲涩澀淀澱渊淵渌淥渍漬渎瀆渐漸渑澠渔漁渖瀋渗滲温溫游遊湾灣湿溼溁濚溃潰溅濺溆漵溇漊滗潷滚滾滞滯滟灩滠灄满滿滢瀅滤濾滥濫滦灤滨濱滩灘滪澦潆瀠潇瀟潋瀲潍濰潜潛潴瀦澛瀂澜瀾濑瀨濒瀕灏灝灭滅灯燈灵靈灶灶灾災灿燦炀煬炉爐炖燉炜煒炝熗点點炼煉炽熾烁爍烂爛烃烴烛燭烟煙烦煩烧燒烨燁烩燴烫燙烬燼热熱焕煥焖燜焘燾煴熅熏燻爱愛爷爺牍牘牦犛牵牽牺犧犊犢状狀犷獷犸獁犹猶狈狽狝獮狞獰独獨狭狹狮獅狯獪狰猙狱獄狲猻猃獫猎獵猕獼猡玀猪豬猫貓猬蝟献獻獭獺玑璣玙璵玚瑒玛瑪玮瑋环環现現玱瑲玺璽珐琺珑瓏珰璫珲琿琎璡琏璉琐瑣琼瓊瑶瑤瑷璦瑸璸璎瓔瓒瓚瓮甕瓯甌电電画畫畅暢畴疇疖癤疗療疟瘧疠癘疡瘍疬癧疭瘲疮瘡疯瘋疱皰疴痾痈癰痉痙痒癢痖瘂痨癆痪瘓痫癇痴痴瘅癉瘆瘮瘗瘞瘘瘻瘪癟瘫癱瘾癮瘿癭癞癩癣癬癫癲皂皂皑皚皱皺皲皸盏盞盐鹽监監盖蓋盗盜盘盤眍瞘眦眥眬矓睁睜睐睞睑瞼瞆瞶瞒瞞瞩矚矫矯矶磯矾礬矿礦砀碭码碼砖磚砗硨砚硯砜碸砺礪砻礱砾礫础礎硁硜硕碩硖硤硗磽硙磑硚礄确確硵磠碍礙碛磧碜磣碱鹼礼禮祃禡祎禕祢禰祯禎祷禱祸禍禀稟禄祿禅禪离離秃禿秆稈种種秘祕积積称稱秽穢秾穠稆穭税稅稣穌稳穩穑穡穞穭穷窮窃竊窍竅窎窵窑窯窜竄窝窩窥窺窦竇窭窶竖豎竞競笃篤笋筍笔筆笕筧笺箋笼籠笾籩筑築筚篳筛篩筜簹筝箏筹籌筼篔签籤筿篠简簡箓籙箦簀箧篋箨籜箩籮箪簞箫簫篑簣篓簍篮籃篯籛篱籬簖籪籁籟籴糴类類籼秈粜糶粝糲粤粵粪糞粮糧粽粽糁糝糇餱糍餈紧緊絷縶緼縕縆緪纟糹纠糾纡紆红紅纣紂纤纖纥紇约約级級纨紈纩纊纪紀纫紉纬緯纭紜纮紘纯純纰紕纱紗纲綱纳納纴紝纵縱纶綸纷紛纸紙纹紋纺紡纻紵纼紖纽紐纾紓线線绀紺绁紲绂紱练練组組绅紳细細织織终終绉縐绊絆绋紼绌絀绍紹绎繹经經绐紿绑綁绒絨结結绔絝绕繞绖絰绗絎绘繪给給绚絢绛絳络絡绝絕绞絞统統绠綆绡綃绢絹绣繡绤綌绥綏绦絛继繼绨綈绩績绪緒绫綾绬緓续續绮綺绯緋绰綽绱鞝绲緄绳繩维維绵綿绶綬绷繃绸綢绹綯绺綹绻綣综綜绽綻绾綰绿綠缀綴缁緇缂緙缃緗缄緘缅緬缆纜缇緹缈緲缉緝缊縕缋繢缌緦缍綞缎緞缏緶缐線缑緱缒縋缓緩缔締缕縷编編缗緡缘緣缙縉缚縛缛縟缜縝缝縫缞縗缟縞缠纏缡縭缢縊缣縑缤繽缥縹缦縵缧縲缨纓缩縮缪繆缫繅缬纈缭繚缮繕缯繒缰韁缱繾缲繰缳繯缴繳缵纘罂罌网網罗羅罚罰罢罷罴羆羁羈羟羥羡羨群群翘翹翙翽翚翬耢耮耧耬耸聳耻恥聂聶聋聾职職聍聹联聯聩聵聪聰肃肅肠腸肤膚肮骯肴餚肾腎肿腫胀脹胁脅胆膽胜勝胧朧胨腖胪臚胫脛胶膠脉脈脍膾脏髒脐臍脑腦脓膿脔臠脚腳脱脫脶腡脸臉腊臘腌醃腘膕腭顎腻膩腼靦腽膃腾騰膑臏膻羶臜臢舆輿舣艤舰艦舱艙舻艫艰艱艳豔艺藝节節芈羋芗薌芜蕪芦蘆苁蓯苇葦苈藶苋莧苌萇苍蒼苎苧苏蘇苧薴苹蘋范範茎莖茏蘢茑蔦茔塋茕煢茧繭荆荊荐薦荙薘荚莢荛蕘荜蓽荝萴荞蕎荟薈荠薺荡蕩荣榮荤葷荥滎荦犖荧熒荨蕁荩藎荪蓀荫蔭荬蕒荭葒荮葤药藥莅蒞莱萊莲蓮莳蒔莴萵莶薟获獲莸蕕莹瑩莺鶯莼蓴萚蘀萝蘿萤螢营營萦縈萧蕭萨薩葱蔥蒀蒕蒇蕆蒉蕢蒋蔣蒌蔞蒏醟蓝藍蓟薊蓠蘺蓣蕷蓥鎣蓦驀蔂虆蔷薔蔹蘞蔺藺蔼藹蕰薀蕲蘄蕴蘊薮藪藓蘚藴蘊蘖櫱虏虜虑慮虚虛虫蟲虬虯虮蟣虱蝨虽雖虾蝦虿蠆蚀蝕蚁蟻蚂螞蚃蠁蚕蠶蚝蠔蚬蜆蛊蠱蛎蠣蛏蟶蛮蠻蛰蟄蛱蛺蛲蟯蛳螄蛴蠐蜕蛻蜗蝸蜡蠟蝇蠅蝈蟈蝉蟬蝎蠍蝼螻蝾蠑螀螿螨蟎蟏蠨衅釁衔銜补補衬襯衮袞袄襖袅嫋袆褘袜襪袭襲袯襏装裝裆襠裈褌裢褳裣襝裤褲裥襉褛褸褴襤襕襴见見观觀觃覎规規觅覓视視觇覘览覽觉覺觊覬觋覡觌覿觍覥觎覦觏覯觐覲觑覷觞觴触觸觯觶訚誾詟讋誉譽誊謄讠訁计計订訂讣訃认認讥譏讦訐讧訌讨討让讓讪訕讫訖讬託训訓议議讯訊记記讱訒讲講讳諱讴謳讵詎讶訝讷訥许許讹訛论論讻訩讼訟讽諷设設访訪诀訣证證诂詁诃訶评評诅詛识識诇詗诈詐诉訴诊診诋詆诌謅词詞诎詘诏詔诐詖译譯诒詒诓誆诔誄试試诖詿诗詩诘詰诙詼诚誠诛誅诜詵话話诞誕诟詬诠詮诡詭询詢诣詣诤諍该該详詳诧詫诨諢诩詡诪譸诫誡诬誣语語诮誚误誤诰誥诱誘诲誨诳誑说說诵誦诶誒请請诸諸诹諏诺諾读讀诼諑诽誹课課诿諉谀諛谁誰谂諗调調谄諂谅諒谆諄谇誶谈談谉讅谊誼谋謀谌諶谍諜谎謊谏諫谐諧谑謔谒謁谓謂谔諤谕諭谖諼谗讒谘諮谙諳谚諺谛諦谜謎谝諞谞諝谟謨谠讜谡謖谢謝谣謠谤謗谥諡谦謙谧謐谨謹谩謾谪謫谫譾谬謬谭譚谮譖谯譙谰讕谱譜谲譎谳讞谴譴谵譫谶讖豮豶贝貝贞貞负負贠貟贡貢财財责責贤賢败敗账賬货貨质質贩販贪貪贫貧贬貶购購贮貯贯貫贰貳贱賤贲賁贳貰贴貼贵貴贶貺贷貸贸貿费費贺賀贻貽贼賊贽贄贾賈贿賄赀貲赁賃赂賂赃贓资資赅賅赆贐赇賕赈賑赉賚赊賒赋賦赌賭赍齎赎贖赏賞赐賜赑贔赒賙赓賡赔賠赕賧赖賴赗賵赘贅赙賻赚賺赛賽赜賾赝贗赞贊赟贇赠贈赡贍赢贏赣贛赪赬赵趙赶趕趋趨趱趲趸躉跃躍跄蹌跖蹠跞躒践踐跶躂跷蹺跸蹕跹躚跻躋踌躊踪蹤踬躓踯躑蹑躡蹒蹣蹰躕蹿躥躏躪躜躦躯軀輼轀车車轧軋轨軌轩軒轪軑轫軔转轉轭軛轮輪软軟轰轟轱軲轲軻轳轤轴軸轵軹轶軼轷軤轸軫轹轢轺軺轻輕轼軾载載轾輊轿轎辀輈辁輇辂輅较較辄輒辅輔辆輛辇輦辈輩辉輝辊輥辋輞辌輬辍輟辎輜辏輳辐輻辑輯辒轀输輸辔轡辕轅辖轄辗輾辘轆辙轍辚轔辞辭辟闢辩辯辫辮边邊辽遼达達迁遷过過迈邁运運还還这這进進远遠违違连連迟遲迩邇迳逕迹跡适適选選逊遜递遞逦邐逻邏遗遺遥遙邓鄧邝鄺邬鄔邮郵邹鄒邺鄴邻鄰郁鬱郏郟郐鄶郑鄭郓鄆郦酈郧鄖郸鄲酂酇酝醞酦醱酱醬酽釅酾釃酿釀醖醞采採释釋里裡鉴鑑銮鑾錾鏨钅釒钆釓钇釔针針钉釘钊釗钋釙钌釕钍釷钎釺钏釧钐釤钑鈒钒釩钓釣钔鍆钕釹钖鍚钗釵钘鈃钙鈣钚鈈钛鈦钜鉅钝鈍钞鈔钟鍾钠鈉钡鋇钢鋼钣鈑钤鈐钥鑰钦欽钧鈞钨鎢钩鉤钪鈧钫鈁钬鈥钭鈄钮鈕钯鈀钰鈺钱錢钲鉦钳鉗钴鈷钵缽钶鈳钷鉕钸鈽钹鈸钺鉞钻鑽钼鉬钽鉭钾鉀钿鈿铀鈾铁鐵铂鉑铃鈴铄鑠铅鉛铆鉚铇鉋铈鈰铉鉉铊鉈铋鉍铌鈮铍鈹铎鐸铏鉶铐銬铑銠铒鉺铓鋩铔錏铕銪铖鋮铗鋏铘鋣铙鐃铚銍铛鐺铜銅铝鋁铞銱铟銦铠鎧铡鍘铢銖铣銑铤鋌铥銩铦銛铧鏵铨銓铩鎩铪鉿铫銚铬鉻铭銘铮錚铯銫铰鉸铱銥铲鏟铳銃铴鐋铵銨银銀铷銣铸鑄铹鐒铺鋪铻鋙铼錸铽鋱链鏈铿鏗销銷锁鎖锂鋰锃鋥锄鋤锅鍋锆鋯锇鋨锈鏽锉銼锊鋝锋鋒锌鋅锍鋶锎鐦锏鐧锐銳锑銻锒鋃锓鋟锔鋦锕錒锖錆锗鍺锘鍩错錯锚錨锛錛锜錡锝鍀锞錁锟錕锠錩锡錫锢錮锣鑼锤錘锥錐锦錦锧鑕锨鍁锩錈锪鍃锫錇锬錟锭錠键鍵锯鋸锰錳锱錙锲鍥锳鍈锴鍇锵鏘锶鍶锷鍔锸鍤锹鍬锺鍾锻鍛锼鎪锽鍠锾鍰锿鎄镀鍍镁鎂镂鏤镃鎡镄鐨镅鎇镆鏌镇鎮镈鎛镉鎘镊鑷镋钂镌鐫镍鎳镎鎿镏鎦镐鎬镑鎊镒鎰镓鎵镔鑌镕鎔镖鏢镗鏜镘鏝镙鏍镚鏰镛鏞镜鏡镝鏑镞鏃镟鏇镠鏐镡鐔镢钁镣鐐镤鏷镥鑥镦鐓镧鑭镨鐠镩鑹镪鏹镫鐙镬鑊镭鐳镮鐶镯鐲镰鐮镱鐿镲鑔镳鑣镴鑞镵鑱镶鑲长長门門闩閂闪閃闫閆闬閈闭閉问問闯闖闰閏闱闈闲閒闳閎间間闵閔闶閌闷悶闸閘闹鬧闺閨闻聞闼闥闽閩闾閭闿闓阀閥阁閣阂閡阃閫阄鬮阅閱阆閬阇闍阈閾阉閹阊閶阋鬩阌閿阍閽阎閻阏閼阐闡阑闌阒闃阓闠阔闊阕闋阖闔阗闐阘闒阙闕阚闞阛闤队隊阳陽阴陰阵陣阶階际際陆陸陇隴陈陳陉陘陕陝陦隯陧隉陨隕险險随隨隐隱隶隸隽雋难難雇僱雏雛雠讎雳靂雾霧霁霽霉黴霡霢霭靄靓靚靔靝静靜靥靨鞑韃鞒鞽鞯韉鞲韝韦韋韧韌韨韍韩韓韪韙韫韞韬韜韵韻页頁顶頂顷頃顸頇项項顺順须須顼頊顽頑顾顧顿頓颀頎颁頒颂頌颃頏预預颅顱领領颇頗颈頸颉頡颊頰颋頲颌頜颍潁颎熲颏頦颐頤频頻颒頮颓頹颔頷颕頴颖穎颗顆题題颙顒颚顎颛顓颜顏额額颞顳颟顢颠顛颡顙颢顥颣纇颤顫颥顬颦顰颧顴风風飏颺飐颭飑颮飒颯飓颶飔颸飕颼飖颻飗飀飘飄飙飆飚飈飞飛飨饗餍饜饣飠饤飣饥飢饦飥饧餳饨飩饩餼饪飪饫飫饬飭饭飯饮飲饯餞饰飾饱飽饲飼饳飿饴飴饵餌饶饒饷餉饸餄饹餎饺餃饻餏饼餅饽餑饾餖饿餓馀餘馁餒馂餕馃餜馄餛馅餡馆館馇餷馈饋馉餶馊餿馋饞馌饁馍饃馎餺馏餾馐饈馑饉馒饅馓饊馔饌馕饢马馬驭馭驮馱驯馴驰馳驱驅驲馹驳駁驴驢驵駔驶駛驷駟驸駙驹駒驺騶驻駐驼駝驽駑驾駕驿驛骀駘骁驍骂罵骃駰骄驕骅驊骆駱骇駭骈駢骉驫骊驪骋騁验驗骍騂骎駸骏駿骐騏骑騎骒騍骓騅骔騌骕驌骖驂骗騙骘騭骙騤骚騷骛騖骜驁骝騮骞騫骟騸骠驃骡騾骢驄骣驏骤驟骥驥骦驦骧驤髅髏髋髖髌髕鬓鬢鬶鬹魇魘魉魎鱼魚鱽魛鱾魢鱿魷鲀魨鲁魯鲂魴鲃䰾鲄魺鲅鮁鲆鮃鲇鯰鲈鱸鲉鮋鲊鮓鲋鮒鲌鮊鲍鮑鲎鱟鲏鮍鲐鮐鲑鮭鲒鮚鲓鮳鲔鮪鲕鮞鲖鮦鲗鰂鲘鮜鲙鱠鲚鱭鲛鮫鲜鮮鲝鮺鲞鯗鲟鱘鲠鯁鲡鱺鲢鰱鲣鰹鲤鯉鲥鰣鲦鰷鲧鯀鲨鯊鲩鯇鲪鮶鲫鯽鲬鯒鲭鯖鲮鯪鲯鯕鲰鯫鲱鯡鲲鯤鲳鯧鲴鯝鲵鯢鲶鯰鲷鯛鲸鯨鲹鰺鲺鯴鲻鯔鲼鱝鲽鰈鲾鰏鲿鱨鳀鯷鳁鰮鳂鰃鳃鰓鳄鱷鳅鰍鳆鰒鳇鰉鳈鰁鳉鱂鳊鯿鳋鰠鳌鰲鳍鰭鳎鰨鳏鰥鳐鰩鳑鰟鳒鰜鳓鰳鳔鰾鳕鱈鳖鱉鳗鰻鳘鰵鳙鱅鳚䲁鳛鰼鳜鱖鳝鱔鳞鱗鳟鱒鳠鱯鳡鱤鳢鱧鳣鱣鳤䲘鸟鳥鸠鳩鸡雞鸢鳶鸣鳴鸤鳲鸥鷗鸦鴉鸧鶬鸨鴇鸩鴆鸪鴣鸫鶇鸬鸕鸭鴨鸮鴞鸯鴦鸰鴒鸱鴟鸲鴝鸳鴛鸴鷽鸵鴕鸶鷥鸷鷙鸸鴯鸹鴰鸺鵂鸻鴴鸼鵃鸽鴿鸾鸞鸿鴻鹀鵐鹁鵓鹂鸝鹃鵑鹄鵠鹅鵝鹆鵒鹇鷳鹈鵜鹉鵡鹊鵲鹋鶓鹌鵪鹍鵾鹎鵯鹏鵬鹐鵮鹑鶉鹒鶊鹓鵷鹔鷫鹕鶘鹖鶡鹗鶚鹘鶻鹙鶖鹚鷀鹛鶥鹜鶩鹝鷊鹞鷂鹟鶲鹠鶹鹡鶺鹢鷁鹣鶼鹤鶴鹥鷖鹦鸚鹧鷓鹨鷚鹩鷯鹪鷦鹫鷲鹬鷸鹭鷺鹮䴉鹯鸇鹰鷹鹱鸌鹲鸏鹳鸛鹴鸘鹾鹺麦麥麸麩麹麴麺麵麽麼黄黃黉黌黡黶黩黷黪黲黾黽鼋黿鼌鼂鼍鼉鼹鼴齐齊齑齏齿齒龀齔龁齕龂齗龃齟龄齡龅齙龆齠龇齜龈齦龉齬龊齪龋齲龌齷龙龍龚龔龛龕龟龜鿎䃮鿏䥑鿒鿓鿔鎶";
+var T2S_CHARS="㑯㑔㑳㑇㑶㐹㓨刾㘚㘎㜄㚯㜏㛣㠏㟆㥮㤘㩜㨫㩳㧐㩵擜䁻䀥䃮鿎䊷䌶䋙䌺䋚䌻䋹䌿䋻䌾䍦䍠䎱䎬䙡䙌䜀䜧䝼䞍䥇䦂䥑鿏䥱䥾䦛䦶䦟䦷䯀䯅䰾鲃䱷䲣䱽䲝䲁鳚䲘鳤䴉鹮丟丢並并乾干亂乱亙亘亞亚佇伫佈布佔占併并來来侖仑侶侣侷局俁俣係系俔伣俠侠俥伡俬私倀伥倆俩倈俫倉仓個个們们倖幸倫伦倲㑈偉伟偑㐽側侧偵侦偽伪傌㐷傑杰傖伧傘伞備备傢家傭佣傯偬傳传傴伛債债傷伤傾倾僂偻僅仅僉佥僑侨僕仆僞伪僥侥僨偾僱雇價价儀仪儁俊儂侬億亿儈侩儉俭儎傤儐傧儔俦儕侪儘尽償偿優优儲储儷俪儸㑩儺傩儻傥儼俨兇凶兌兑兒儿兗兖內内兩两冊册冑胄冪幂凈净凍冻凜凛凱凯別别刪删剄刭則则剋克剎刹剗刬剛刚剝剥剮剐剴剀創创剷铲劃划劄札劇剧劉刘劊刽劌刿劍剑劏㓥劑剂劚㔉勁劲動动務务勛勋勝胜勞劳勢势勩勚勱劢勳勋勵励勸劝勻匀匭匦匯汇匱匮區区協协卹恤卻却卽即厙厍厠厕厤历厭厌厲厉厴厣參参叄叁叢丛吒咤吳吴吶呐呂吕咼呙員员唄呗唸念問问啓启啞哑啟启啢唡喎㖞喚唤喪丧喫吃喬乔單单喲哟嗆呛嗇啬嗊唝嗎吗嗚呜嗩唢嗶哔嘆叹嘍喽嘓啯嘔呕嘖啧嘗尝嘜唛嘩哗嘮唠嘯啸嘰叽嘵哓嘸呒嘽啴噁恶噓嘘噚㖊噝咝噠哒噥哝噦哕噯嗳噲哙噴喷噸吨噹当嚀咛嚇吓嚌哜嚐尝嚕噜嚙啮嚥咽嚦呖嚨咙嚮向嚲亸嚳喾嚴严嚶嘤囀啭囁嗫囂嚣囅冁囈呓囉啰囌苏囑嘱囪囱圇囵國国圍围園园圓圆圖图團团垻坝埡垭埰采執执堅坚堊垩堖垴堝埚堯尧報报場场塊块塋茔塏垲塒埘塗涂塚冢塢坞塤埙塵尘塹堑墊垫墜坠墮堕墰坛墳坟墶垯墻墙墾垦壇坛壋垱壎埙壓压壘垒壙圹壚垆壜坛壞坏壟垄壠垅壢坜壩坝壪塆壯壮壺壶壼壸壽寿夠够夢梦夥伙夾夹奐奂奧奥奩奁奪夺奬奖奮奋奼姹妝妆姍姗姦奸娛娱婁娄婦妇婭娅媧娲媯妫媰㛀媼媪媽妈嫋袅嫗妪嫵妩嫺娴嫻娴嫿婳嬀妫嬃媭嬈娆嬋婵嬌娇嬙嫱嬡嫒嬤嬷嬪嫔嬰婴嬸婶孃娘孋㛤孌娈孫孙學学孿孪宮宫寀采寢寝實实寧宁審审寫写寬宽寵宠寶宝將将專专尋寻對对導导尷尴屆届屍尸屓屃屜屉屢屡層层屨屦屬属岡冈峯峰峴岘島岛峽峡崍崃崑昆崗岗崙仑崢峥崬岽嵐岚嵗岁嵾㟥嶁嵝嶄崭嶇岖嶔嵚嶗崂嶠峤嶢峣嶧峄嶨峃嶮崄嶸嵘嶺岭嶼屿嶽岳巋岿巒峦巔巅巖岩巰巯巹卺帥帅師师帳帐帶带幀帧幃帏幓㡎幗帼幘帻幟帜幣币幫帮幬帱幷并幹干幾几庫库廁厕廂厢廄厩廈厦廎庼廕荫廚厨廝厮廟庙廠厂廡庑廢废廣广廩廪廬庐廳厅弒弑弔吊弳弪張张強强彆别彈弹彌弥彎弯彔录彙汇彠彟彥彦彫雕彲彨彿佛後后徑径從从徠徕復复徵征徹彻恆恒恥耻悅悦悞悮悵怅悶闷悽凄惡恶惱恼惲恽惻恻愛爱愜惬愨悫愴怆愷恺愾忾慄栗態态慍愠慘惨慚惭慟恸慣惯慤悫慪怄慫怂慮虑慳悭慶庆慺㥪慼戚慾欲憂忧憊惫憐怜憑凭憒愦憖慭憚惮憤愤憫悯憮怃憲宪憶忆懇恳應应懌怿懍懔懞蒙懟怼懣懑懤㤽懨恹懲惩懶懒懷怀懸悬懺忏懼惧懾慑戀恋戇戆戔戋戧戗戩戬戰战戱戯戲戏戶户扞捍拋抛拚拼挩捝挱挲挾挟捨舍捫扪捱挨捲卷掃扫掄抡掆㧏掗挜掙挣掛挂採采揀拣揚扬換换揮挥揯搄損损搖摇搗捣搧扇搵揾搶抢摑掴摜掼摟搂摯挚摳抠摶抟摺折摻掺撈捞撏挦撐撑撓挠撝㧑撟挢撣掸撥拨撫抚撲扑撳揿撻挞撾挝撿捡擁拥擄掳擇择擊击擋挡擓㧟擔担據据擠挤擡抬擣捣擬拟擯摈擰拧擱搁擲掷擴扩擷撷擺摆擻擞擼撸擽㧰擾扰攄摅攆撵攏拢攔拦攖撄攙搀攛撺攜携攝摄攢攒攣挛攤摊攪搅攬揽敎教敓敚敗败敘叙敵敌數数斂敛斃毙斆敩斕斓斬斩斷断於于旂旗旣既昇升時时晉晋晝昼暈晕暉晖暘旸暢畅暫暂曄晔曆历曇昙曉晓曏向曖暧曠旷曨昽曬晒書书會会朧胧朮术東东枴拐柵栅柺拐査查桿杆梔栀梘枧條条梟枭梲棁棄弃棊棋棖枨棗枣棟栋棡㭎棧栈棲栖棶梾椏桠椲㭏楊杨楓枫楨桢業业極极榘矩榦干榪杩榮荣榲榅榿桤構构槍枪槓杠槤梿槧椠槨椁槮椮槳桨槶椢槼椝樁桩樂乐樅枞樑梁樓楼標标樞枢樢㭤樣样樧榝樫㭴樳桪樸朴樹树樺桦樿椫橈桡橋桥機机橢椭橫横檁檩檉柽檔档檜桧檟槚檢检檣樯檮梼檯台檳槟檸柠檻槛櫃柜櫓橹櫚榈櫛栉櫝椟櫞橼櫟栎櫥橱櫧槠櫨栌櫪枥櫫橥櫬榇櫱蘖櫳栊櫸榉櫻樱欄栏欅榉權权欏椤欒栾欖榄欞棂欽钦歎叹歐欧歟欤歡欢歲岁歷历歸归歿殁殘残殞殒殤殇殨㱮殫殚殭僵殮殓殯殡殰㱩殲歼殺杀殻壳殼壳毀毁毆殴毿毵氂牦氈毡氌氇氣气氫氢氬氩氳氲氾泛汎泛汙污決决沒没沖冲況况泝溯洩泄洶汹浹浃涇泾涗涚涼凉淒凄淚泪淥渌淨净淩凌淪沦淵渊淶涞淺浅渙涣減减渢沨渦涡測测渾浑湊凑湞浈湧涌湯汤溈沩準准溝沟溫温溮浉溳涢溼湿滄沧滅灭滌涤滎荥滙汇滬沪滯滞滲渗滷卤滸浒滻浐滾滚滿满漁渔漊溇漚沤漢汉漣涟漬渍漲涨漵溆漸渐漿浆潁颍潑泼潔洁潙沩潚㴋潛潜潤润潯浔潰溃潷滗潿涠澀涩澆浇澇涝澐沄澗涧澠渑澤泽澦滪澩泶澮浍澱淀澾㳠濁浊濃浓濄㳡濕湿濘泞濚溁濛蒙濜浕濟济濤涛濧㳔濫滥濰潍濱滨濺溅濼泺濾滤瀂澛瀅滢瀆渎瀇㲿瀉泻瀋沈瀏浏瀕濒瀘泸瀝沥瀟潇瀠潆瀦潴瀧泷瀨濑瀰弥瀲潋瀾澜灃沣灄滠灑洒灕漓灘滩灝灏灡㳕灣湾灤滦灧滟灩滟災灾為为烏乌烴烃無无煉炼煒炜煙烟煢茕煥焕煩烦煬炀煱㶽熅煴熒荧熗炝熱热熲颎熾炽燁烨燈灯燉炖燒烧燙烫燜焖營营燦灿燬毁燭烛燴烩燶㶶燻熏燼烬燾焘爍烁爐炉爛烂爭争爲为爺爷爾尔牀床牆墙牘牍牴抵牽牵犖荦犛牦犢犊犧牺狀状狹狭狽狈猙狰猶犹猻狲獁犸獃呆獄狱獅狮獎奖獨独獪狯獫猃獮狝獰狞獱㺍獲获獵猎獷犷獸兽獺獭獻献獼猕玀猡現现琱雕琺珐琿珲瑋玮瑒玚瑣琐瑤瑶瑩莹瑪玛瑲玱璉琏璡琎璣玑璦瑷璫珰璯㻅環环璵玙璸瑸璽玺璿璇瓊琼瓏珑瓔璎瓚瓒甌瓯甕瓮產产産产畝亩畢毕畫画異异畵画當当疇畴疊叠痙痉痠酸痾疴瘂痖瘋疯瘍疡瘓痪瘞瘗瘡疮瘧疟瘮瘆瘲疭瘺瘘瘻瘘療疗癆痨癇痫癉瘅癒愈癘疠癟瘪癡痴癢痒癤疖癥症癧疬癩癞癬癣癭瘿癮瘾癰痈癱瘫癲癫發发皁皂皚皑皰疱皸皲皺皱盃杯盜盗盞盏盡尽監监盤盘盧卢盪荡眞真眥眦眾众睏困睜睁睞睐瞘眍瞜䁖瞞瞒瞶瞆瞼睑矇蒙矓眬矚瞩矯矫硃朱硜硁硤硖硨砗硯砚碕埼碩硕碭砀碸砜確确碼码碽䂵磑硙磚砖磠硵磣碜磧碛磯矶磽硗磾䃅礄硚礎础礙碍礦矿礪砺礫砾礬矾礱砻祕秘祿禄禍祸禎祯禕祎禡祃禦御禪禅禮礼禰祢禱祷禿秃秈籼稅税稈秆稏䅉稜棱稟禀種种稱称穀谷穇䅟穌稣積积穎颖穠秾穡穑穢秽穩稳穫获穭穞窩窝窪洼窮穷窯窑窵窎窶窭窺窥竄窜竅窍竇窦竈灶竊窃竪竖競竞筆笔筍笋筧笕筴䇲箇个箋笺箏筝箚札節节範范築筑篋箧篔筼篠筿篤笃篩筛篳筚簀箦簍篓簑蓑簞箪簡简簣篑簫箫簹筜簽签簾帘籃篮籌筹籔䉤籙箓籛篯籜箨籟籁籠笼籤签籩笾籪簖籬篱籮箩籲吁粵粤糉粽糝糁糞粪糧粮糰团糲粝糴籴糶粜糹纟糾纠紀纪紂纣約约紅红紆纡紇纥紈纨紉纫紋纹納纳紐纽紓纾純纯紕纰紖纼紗纱紘纮紙纸級级紛纷紜纭紝纴紡纺紬䌷紮扎細细紱绂紲绁紳绅紵纻紹绍紺绀紼绋紿绐絀绌終终絃弦組组絅䌹絆绊絎绗結结絕绝絛绦絝绔絞绞絡络絢绚給给絨绒絰绖統统絲丝絳绛絶绝絹绢綁绑綃绡綆绠綈绨綉绣綌绤綏绥綐䌼綑捆經经綜综綞缍綠绿綢绸綣绻綫线綬绶維维綯绹綰绾綱纲網网綳绷綴缀綵彩綸纶綹绺綺绮綻绽綽绰綾绫綿绵緄绲緇缁緊紧緋绯緑绿緒绪緓绬緔绱緗缃緘缄緙缂線线緝缉緞缎締缔緡缗緣缘緦缌編编緩缓緬缅緯纬緱缑緲缈練练緶缏緹缇緻致緼缊縈萦縉缙縊缢縋缒縐绉縑缣縕缊縗缞縛缚縝缜縞缟縟缛縣县縧绦縫缝縭缡縮缩縱纵縲缧縳䌸縴纤縵缦縶絷縷缕縹缥總总績绩繃绷繅缫繆缪繒缯織织繕缮繚缭繞绕繡绣繢缋繩绳繪绘繫系繭茧繮缰繯缳繰缲繳缴繸䍁繹绎繼继繽缤繾缱繿䍀纇颣纈缬纊纩續续纍累纏缠纓缨纔才纖纤纘缵纜缆缽钵罃䓨罈坛罌罂罎坛罰罚罵骂罷罢羅罗羆罴羈羁羋芈羣群羥羟羨羡義义羶膻習习翫玩翬翚翹翘翽翙耬耧耮耢聖圣聞闻聯联聰聪聲声聳耸聵聩聶聂職职聹聍聽听聾聋肅肃脅胁脈脉脛胫脣唇脩修脫脱脹胀腎肾腖胨腡脶腦脑腫肿腳脚腸肠膃腽膕腘膚肤膞䏝膠胶膩腻膽胆膾脍膿脓臉脸臍脐臏膑臘腊臚胪臟脏臠脔臢臜臥卧臨临臺台與与興兴舉举舊旧舖铺舘馆艙舱艤舣艦舰艫舻艱艰艷艳芻刍苧苎茲兹荊荆莊庄莖茎莢荚莧苋華华菴庵菸烟萇苌萊莱萬万萴荝萵莴葉叶葒荭葤荮葦苇葯药葷荤蒐搜蒓莼蒔莳蒕蒀蒞莅蒼苍蓀荪蓆席蓋盖蓮莲蓯苁蓴莼蓽荜蔔卜蔘参蔞蒌蔣蒋蔥葱蔦茑蔭荫蕁荨蕆蒇蕎荞蕒荬蕓芸蕕莸蕘荛蕢蒉蕩荡蕪芜蕭萧蕷蓣薀蕰薈荟薊蓟薌芗薑姜薔蔷薘荙薟莶薦荐薩萨薴苧薵䓓薹苔薺荠藍蓝藎荩藝艺藥药藪薮藭䓖藴蕴藶苈藹蔼藺蔺蘀萚蘄蕲蘆芦蘇苏蘊蕴蘋苹蘚藓蘞蔹蘢茏蘭兰蘺蓠蘿萝虆蔂處处虛虚虜虏號号虧亏虯虬蛺蛱蛻蜕蜆蚬蝕蚀蝟猬蝦虾蝨虱蝸蜗螄蛳螞蚂螢萤螮䗖螻蝼螿螀蟄蛰蟈蝈蟎螨蟣虮蟬蝉蟯蛲蟲虫蟶蛏蟻蚁蠁蚃蠅蝇蠆虿蠍蝎蠐蛴蠑蝾蠔蚝蠟蜡蠣蛎蠨蟏蠱蛊蠶蚕蠻蛮衆众衊蔑術术衕同衚胡衛卫衝冲袞衮袷夹裊袅裏里補补裝装裡里製制複复褌裈褘袆褲裤褳裢褸褛褻亵襇裥襉裥襏袯襖袄襝裣襠裆襤褴襪袜襬摆襯衬襲袭襴襕覈核見见覎觃規规覓觅視视覘觇覡觋覥觍覦觎親亲覬觊覯觏覲觐覷觑覺觉覽览覿觌觀观觴觞觶觯觸触訁讠訂订訃讣計计訊讯訌讧討讨訐讦訒讱訓训訕讪訖讫託托記记訛讹訝讶訟讼訢䜣訣诀訥讷訩讻訪访設设許许訴诉訶诃診诊註注証证詁诂詆诋詎讵詐诈詒诒詔诏評评詖诐詗诇詘诎詛诅詞词詠咏詡诩詢询詣诣試试詩诗詫诧詬诟詭诡詮诠詰诘話话該该詳详詵诜詼诙詿诖誄诔誅诛誆诓誇夸誌志認认誑诳誒诶誕诞誘诱誚诮語语誠诚誡诫誣诬誤误誥诰誦诵誨诲說说説说誰谁課课誶谇誹诽誼谊誾訚調调諂谄諄谆談谈諉诿請请諍诤諏诹諑诼諒谅論论諗谂諛谀諜谍諝谞諞谝諡谥諢诨諤谔諦谛諧谐諫谏諭谕諮咨諱讳諳谙諶谌諷讽諸诸諺谚諼谖諾诺謀谋謁谒謂谓謄誊謅诌謊谎謎谜謐谧謔谑謖谡謗谤謙谦謚谥講讲謝谢謠谣謡谣謨谟謫谪謬谬謭谫謳讴謹谨謾谩譁哗證证譎谲譏讥譖谮識识譙谯譚谭譜谱譟噪譫谵譭毁譯译議议譴谴護护譸诪譽誉譾谫讀读讅谉變变讋詟讌䜩讎雠讒谗讓让讕谰讖谶讚赞讜谠讞谳谿溪豈岂豎竖豐丰豔艳豬猪豶豮貍狸貓猫貙䝙貝贝貞贞貟贠負负財财貢贡貧贫貨货販贩貪贪貫贯責责貯贮貰贳貲赀貳贰貴贵貶贬買买貸贷貺贶費费貼贴貽贻貿贸賀贺賁贲賂赂賃赁賄贿賅赅資资賈贾賊贼賑赈賒赊賓宾賕赇賙赒賚赉賜赐賞赏賠赔賡赓賢贤賣卖賤贱賦赋賧赕質质賫赍賬账賭赌賰䞐賴赖賵赗賺赚賻赙購购賽赛賾赜贄贽贅赘贇赟贈赠贊赞贋赝贍赡贏赢贐赆贓赃贔赑贖赎贗赝贛赣贜赃赬赪趕赶趙赵趨趋趲趱跡迹踐践踰逾踴踊蹌跄蹕跸蹟迹蹠跖蹣蹒蹤踪蹺跷躂跶躉趸躊踌躋跻躍跃躎䟢躑踯躒跞躓踬躕蹰躚跹躡蹑躥蹿躦躜躪躏軀躯車车軋轧軌轨軍军軑轪軒轩軔轫軛轭軟软軤轷軫轸軲轱軸轴軹轵軺轺軻轲軼轶軾轼較较輅辂輇辁輈辀載载輊轾輒辄輓挽輔辅輕轻輛辆輜辎輝辉輞辋輟辍輥辊輦辇輩辈輪轮輬辌輯辑輳辏輸输輻辐輼辒輾辗輿舆轀辒轂毂轄辖轅辕轆辘轉转轍辙轎轿轔辚轟轰轡辔轢轹轤轳辦办辭辞辮辫辯辩農农迴回逕径這这連连週周進进遊游運运過过達达違违遙遥遜逊遞递遠远遡溯適适遲迟遶绕遷迁選选遺遗遼辽邁迈還还邇迩邊边邏逻邐逦郟郏郵邮鄆郓鄉乡鄒邹鄔邬鄖郧鄧邓鄭郑鄰邻鄲郸鄴邺鄶郐鄺邝酇酂酈郦醃腌醖酝醜丑醞酝醟蒏醣糖醫医醬酱醱酦釀酿釁衅釃酾釅酽釋释釐厘釒钅釓钆釔钇釕钌釗钊釘钉釙钋針针釣钓釤钐釦扣釧钏釩钒釵钗釷钍釹钕釺钎釾䥺鈀钯鈁钫鈃钘鈄钭鈅钥鈈钚鈉钠鈍钝鈎钩鈐钤鈑钣鈒钑鈔钞鈕钮鈞钧鈡钟鈣钙鈥钬鈦钛鈧钪鈮铌鈰铈鈳钶鈴铃鈷钴鈸钹鈹铍鈺钰鈽钸鈾铀鈿钿鉀钾鉅巨鉆钻鉈铊鉉铉鉋铇鉍铋鉑铂鉕钷鉗钳鉚铆鉛铅鉞钺鉢钵鉤钩鉦钲鉬钼鉭钽鉳锫鉶铏鉸铰鉺铒鉻铬鉿铪銀银銃铳銅铜銍铚銑铣銓铨銖铢銘铭銚铫銛铦銜衔銠铑銣铷銥铱銦铟銨铵銩铥銪铕銫铯銬铐銱铞銳锐銷销銹锈銻锑銼锉鋁铝鋃锒鋅锌鋇钡鋌铤鋏铗鋒锋鋙铻鋝锊鋟锓鋣铘鋤锄鋥锃鋦锔鋨锇鋩铓鋪铺鋭锐鋮铖鋯锆鋰锂鋱铽鋶锍鋸锯鋼钢錁锞錄录錆锖錇锫錈锩錏铔錐锥錒锕錕锟錘锤錙锱錚铮錛锛錟锬錠锭錡锜錢钱錦锦錨锚錩锠錫锡錮锢錯错録录錳锰錶表錸铼錼镎鍀锝鍁锨鍃锪鍅钫鍆钔鍇锴鍈锳鍊炼鍋锅鍍镀鍔锷鍘铡鍚钖鍛锻鍠锽鍤锸鍥锲鍩锘鍬锹鍰锾鍵键鍶锶鍺锗鍼针鍾钟鎂镁鎄锿鎇镅鎊镑鎌镰鎔镕鎖锁鎘镉鎚锤鎛镈鎡镃鎢钨鎣蓥鎦镏鎧铠鎩铩鎪锼鎬镐鎭镇鎮镇鎰镒鎲镋鎳镍鎵镓鎶鿔鎸镌鎿镎鏃镞鏇旋鏈链鏌镆鏍镙鏐镠鏑镝鏗铿鏘锵鏜镗鏝镘鏞镛鏟铲鏡镜鏢镖鏤镂鏨錾鏰镚鏵铧鏷镤鏹镪鏺䥽鏽锈鐃铙鐋铴鐐镣鐒铹鐓镦鐔镡鐘钟鐙镫鐝镢鐠镨鐥䦅鐦锎鐧锏鐨镄鐫镌鐮镰鐯䦃鐲镯鐳镭鐵铁鐶镮鐸铎鐺铛鐿镱鑄铸鑊镬鑌镔鑑鉴鑒鉴鑔镲鑕锧鑞镴鑠铄鑣镳鑥镥鑭镧鑰钥鑱镵鑲镶鑷镊鑹镩鑼锣鑽钻鑾銮鑿凿钁镢钂镋長长門门閂闩閃闪閆闫閈闬閉闭開开閌闶閎闳閏闰閑闲閒闲間间閔闵閘闸閡阂閣阁閤合閥阀閨闺閩闽閫阃閬阆閭闾閱阅閲阅閶阊閹阉閻阎閼阏閽阍閾阈閿阌闃阒闆板闇暗闈闱闊阔闋阕闌阑闍阇闐阗闒阘闓闿闔阖闕阙闖闯關关闞阚闠阓闡阐闢辟闤阛闥闼陘陉陝陕陞升陣阵陰阴陳陈陸陆陽阳隉陧隊队階阶隕陨際际隨随險险隯陦隱隐隴陇隸隶隻只雋隽雖虽雙双雛雏雜杂雞鸡離离難难雲云電电霑沾霢霡霧雾霽霁靂雳靄霭靆叇靈灵靉叆靚靓靜静靝靔靦腼靨靥鞏巩鞝绱鞦秋鞽鞒韁缰韃鞑韆千韉鞯韋韦韌韧韍韨韓韩韙韪韜韬韝鞲韞韫韻韵響响頁页頂顶頃顷項项順顺頇顸須须頊顼頌颂頎颀頏颃預预頑顽頒颁頓顿頗颇領领頜颌頡颉頤颐頦颏頭头頮颒頰颊頲颋頴颕頷颔頸颈頹颓頻频頽颓顆颗題题額额顎颚顏颜顒颙顓颛顔颜願愿顙颡顛颠類类顢颟顥颢顧顾顫颤顬颥顯显顰颦顱颅顳颞顴颧風风颭飐颮飑颯飒颱台颳刮颶飓颸飔颺飏颻飖颼飕飀飗飄飘飆飙飈飚飛飞飠饣飢饥飣饤飥饦飩饨飪饪飫饫飭饬飯饭飱飧飲饮飴饴飼饲飽饱飾饰飿饳餃饺餄饸餅饼餈糍餉饷養养餌饵餎饹餏饻餑饽餒馁餓饿餕馂餖饾餘余餚肴餛馄餜馃餞饯餡馅館馆餬糊餱糇餳饧餵喂餶馉餷馇餺馎餼饩餾馏餿馊饁馌饃馍饅馒饈馐饉馑饊馓饋馈饌馔饑饥饒饶饗飨饜餍饞馋饢馕馬马馭驭馮冯馱驮馳驰馴驯馹驲駁驳駐驻駑驽駒驹駔驵駕驾駘骀駙驸駛驶駝驼駟驷駡骂駢骈駭骇駰骃駱骆駸骎駿骏騁骋騂骍騅骓騌骔騍骒騎骑騏骐騖骛騙骗騤骙騧䯄騫骞騭骘騮骝騰腾騶驺騷骚騸骟騾骡驀蓦驁骜驂骖驃骠驄骢驅驱驊骅驌骕驍骁驏骣驕骄驗验驚惊驛驿驟骤驢驴驤骧驥骥驦骦驪骊驫骉骯肮髏髅髒脏體体髕髌髖髋髮发鬆松鬍胡鬚须鬢鬓鬥斗鬧闹鬨哄鬩阋鬮阄鬱郁鬹鬶魎魉魘魇魚鱼魛鱽魢鱾魨鲀魯鲁魴鲂魷鱿魺鲄鮁鲅鮃鲆鮊鲌鮋鲉鮍鲏鮎鲇鮐鲐鮑鲍鮒鲋鮓鲊鮚鲒鮜鲘鮝鲞鮞鲕鮣䲟鮦鲖鮪鲔鮫鲛鮭鲑鮮鲜鮳鲓鮶鲪鮺鲝鯀鲧鯁鲠鯇鲩鯉鲤鯊鲨鯒鲬鯔鲻鯕鲯鯖鲭鯗鲞鯛鲷鯝鲴鯡鲱鯢鲵鯤鲲鯧鲳鯨鲸鯪鲮鯫鲰鯰鲶鯴鲺鯷鳀鯽鲫鯿鳊鰁鳈鰂鲗鰃鳂鰆䲠鰈鲽鰉鳇鰌䲡鰍鳅鰏鲾鰐鳄鰒鳆鰓鳃鰛鳁鰜鳒鰟鳑鰠鳋鰣鲥鰥鳏鰧䲢鰨鳎鰩鳐鰭鳍鰮鳁鰱鲢鰲鳌鰳鳓鰵鳘鰷鲦鰹鲣鰺鲹鰻鳗鰼鳛鰾鳔鱂鳉鱅鳙鱈鳕鱉鳖鱒鳟鱔鳝鱖鳜鱗鳞鱘鲟鱝鲼鱟鲎鱠鲙鱣鳣鱤鳡鱧鳢鱨鲿鱭鲚鱯鳠鱷鳄鱸鲈鱺鲡鳥鸟鳧凫鳩鸠鳬凫鳲鸤鳳凤鳴鸣鳶鸢鳾䴓鴆鸩鴇鸨鴉鸦鴒鸰鴕鸵鴛鸳鴝鸲鴞鸮鴟鸱鴣鸪鴦鸯鴨鸭鴯鸸鴰鸹鴴鸻鴷䴕鴻鸿鴿鸽鵁䴔鵂鸺鵃鸼鵐鹀鵑鹃鵒鹆鵓鹁鵜鹈鵝鹅鵠鹄鵡鹉鵪鹌鵬鹏鵮鹐鵯鹎鵰雕鵲鹊鵷鹓鵾鹍鶄䴖鶇鸫鶉鹑鶊鹒鶓鹋鶖鹙鶘鹕鶚鹗鶡鹖鶥鹛鶩鹜鶪䴗鶬鸧鶯莺鶲鹟鶴鹤鶹鹠鶺鹡鶻鹘鶼鹣鶿鹚鷀鹚鷁鹢鷂鹞鷄鸡鷉䴘鷊鹝鷓鹧鷖鹥鷗鸥鷙鸷鷚鹨鷥鸶鷦鹪鷫鹔鷯鹩鷲鹫鷳鹇鷴鹇鷸鹬鷹鹰鷺鹭鷽鸴鸂㶉鸇鹯鸊䴙鸌鹱鸏鹲鸕鸬鸘鹴鸚鹦鸛鹳鸝鹂鸞鸾鹵卤鹹咸鹺鹾鹼碱鹽盐麗丽麥麦麩麸麪面麫面麯曲麴曲麵面麼么麽么黃黄黌黉點点黨党黲黪黴霉黶黡黷黩黽黾黿鼋鼂鼌鼉鼍鼕冬鼴鼹齊齐齋斋齎赍齏齑齒齿齔龀齕龁齗龂齙龅齜龇齟龃齠龆齡龄齣出齦龈齧啮齪龊齬龉齲龋齶腭齷龌龍龙龎厐龐庞龑䶮龔龚龕龛龜龟鿁䜤鿓鿒";
+var WORDS="一出=一齣\n一只=一隻\n一干=一干\n一斗=一斗\n一松=一鬆\n一里=一里\n丁丑=丁丑\n丁里=丁里\n七只=七隻\n七里=七里\n万历=萬曆\n万只=萬隻\n万里=萬里\n三只=三隻\n三尸=三尸\n三里=三里\n上复=上覆\n下采=下采\n下里=下里\n不吊=不弔\n不系=不繫\n不舍=不捨\n不谷=不穀\n丑三=丑三\n丑年=丑年\n丑日=丑日\n丑旦=丑旦\n丑时=丑時\n丑月=丑月\n丑牛=丑牛\n丑角=丑角\n专征=專征\n东升=東昇\n东干=東干\n东征=東征\n东里=東里\n丝发=絲髮\n两只=兩隻\n丧钟=喪鐘\n个钟=個鐘\n丰采=丰采\n丹干=丹干\n乃里=乃里\n之钟=之鐘\n乌发=烏髮\n乌里=烏里\n乐里=樂里\n乙丑=乙丑\n九只=九隻\n九谷=九穀\n九里=九里\n乡愿=鄉愿\n乡里=鄉里\n书台=書檯\n乱发=亂髮\n了如=瞭如\n了望=瞭望\n了然=瞭然\n了解=瞭解\n二只=二隻\n二斗=二斗\n二里=二里\n云为=云為\n云乎=云乎\n云云=云云\n云何=云何\n云尔=云爾\n云然=云然\n云须=雲鬚\n五只=五隻\n五斗=五斗\n五谷=五穀\n五采=五采\n五里=五里\n井干=井榦\n亚里=亞里\n亦云=亦云\n产制=產製\n亮钟=亮鐘\n亲征=親征\n人云=人云\n亿只=億隻\n他钟=他鐘\n仙台=仙台\n仙后=仙后\n件钟=件鐘\n仿制=仿製\n伊面=伊麵\n伏几=伏几\n伙夫=伙伕\n伙头=伙頭\n伙房=伙房\n伙食=伙食\n会吊=會弔\n但云=但云\n低回=低迴\n何干=何干\n余只=餘隻\n余干=餘干\n余里=餘里\n佛历=佛曆\n佛钟=佛鐘\n你系=你係\n佳里=佳里\n供制=供製\n俄制=俄製\n俪采=儷采\n倒霉=倒霉\n借以=藉以\n借借=藉藉\n借助=藉助\n借卉=藉卉\n借口=藉口\n借手=藉手\n借故=藉故\n借机=藉機\n借槁=藉槁\n借此=藉此\n借甚=藉甚\n借由=藉由\n借着=藉著\n借端=藉端\n借讬=借託\n借词=藉詞\n借资=藉資\n假发=假髮\n偎干=偎乾\n停制=停製\n偢采=偢采\n僵尸=殭屍\n兀术=兀朮\n允准=允准\n元后=元后\n先尝=先嚐\n光采=光采\n克制=剋制\n克里=克里\n党进=党進\n党项=党項\n全干=全乾\n八只=八隻\n八斗=八斗\n八里=八里\n公历=公曆\n公斗=公斗\n公里=公里\n六冲=六沖\n六只=六隻\n六谷=六穀\n六里=六里\n关征=關征\n关系=關係\n养发=養髮\n内制=內製\n内卷=內捲\n再制=再製\n农历=農曆\n冥蒙=冥濛\n冬冬=鼕鼕\n冰斗=冰斗\n冲人=沖人\n冲克=沖剋\n冲冲=沖沖\n冲决=沖決\n冲凉=沖涼\n冲刷=沖刷\n冲剂=沖劑\n冲印=沖印\n冲压=沖壓\n冲和=沖和\n冲喜=沖喜\n冲坏=沖壞\n冲垮=沖垮\n冲塌=沖塌\n冲天=沖天\n冲帐=沖帳\n冲年=沖年\n冲床=沖床\n冲弱=沖弱\n冲怀=沖懷\n冲扩=沖擴\n冲掉=沖掉\n冲断=沖斷\n冲昧=沖昧\n冲服=沖服\n冲末=沖末\n冲模=沖模\n冲毁=沖毀\n冲水=沖水\n冲沟=沖溝\n冲泡=沖泡\n冲泻=沖瀉\n冲洗=沖洗\n冲流=沖流\n冲涤=沖滌\n冲淡=沖淡\n冲澡=沖澡\n冲田=沖田\n冲着=衝著\n冲积=沖積\n冲税=沖稅\n冲绳=沖繩\n冲茶=沖茶\n冲蒌=沖蔞\n冲虚=沖虛\n冲蚀=沖蝕\n冲襟=沖襟\n冲走=沖走\n冲销=沖銷\n冲霄=沖霄\n冲默=沖默\n冲鼻=沖鼻\n冲龄=沖齡\n冷面=冷麵\n冻干=凍乾\n净发=淨髮\n准予=准予\n准以=准以\n准伏=准伏\n准假=准假\n准入=准入\n准奏=准奏\n准将=准將\n准尉=准尉\n准折=准折\n准此=准此\n准算=准算\n准许=准許\n凉面=涼麵\n凌借=凌藉\n几上=几上\n几几=几几\n几凳=几凳\n几出=幾齣\n几只=幾隻\n几周=幾週\n几子=几子\n几席=几席\n几旁=几旁\n几杆=幾桿\n几杖=几杖\n几案=几案\n几椅=几椅\n几榻=几榻\n几筵=几筵\n几里=幾里\n凤台=鳳台\n凭借=憑藉\n凭几=憑几\n凭吊=憑弔\n凭折=憑摺\n凯里=凱里\n出儿=齣兒\n出征=出征\n击钟=擊鐘\n函复=函覆\n刁斗=刁斗\n分钟=分鐘\n划具=划具\n划动=划動\n划向=划向\n划子=划子\n划拳=划拳\n划来=划來\n划桨=划槳\n划水=划水\n划着=划著\n划算=划算\n划船=划船\n划艇=划艇\n划行=划行\n划走=划走\n划起=划起\n划进=划進\n刚干=剛乾\n创获=創穫\n初征=初征\n别只=別隻\n别嘴=彆嘴\n别念=別唸\n别扭=彆扭\n别拗=彆拗\n别气=彆氣\n别着=彆著\n别致=別緻\n刮了=颳了\n刮胡=刮鬍\n刮须=刮鬚\n制为=製為\n制件=製件\n制作=製作\n制假=製假\n制做=製做\n制冰=製冰\n制冷=製冷\n制出=製出\n制剂=製劑\n制取=製取\n制品=製品\n制售=製售\n制图=製圖\n制坯=製坯\n制备=製備\n制得=製得\n制成=製成\n制播=製播\n制材=製材\n制毒=製毒\n制氧=製氧\n制法=製法\n制浆=製漿\n制片=製片\n制版=製版\n制盐=製鹽\n制程=製程\n制糖=製糖\n制纸=製紙\n制茶=製茶\n制药=製藥\n制衣=製衣\n制表=製表\n制造=製造\n制醣=製醣\n制钟=製鐘\n制锦=製錦\n制陶=製陶\n制面=製麵\n制革=製革\n制鞋=製鞋\n刺干=刺干\n刻钟=刻鐘\n剃发=剃髮\n剃胡=剃鬍\n剃须=剃鬚\n削发=削髮\n削面=削麵\n剥制=剝製\n剪发=剪髮\n割舍=割捨\n劈里=劈里\n力征=力征\n办伙=辦伙\n加卷=加捲\n加斗=加斗\n加里=加里\n劾系=劾繫\n包伙=包伙\n包干=包乾\n包谷=包穀\n匏系=匏繫\n北回=北迴\n北征=北征\n北斗=北斗\n北里=北里\n十只=十隻\n十干=十干\n十里=十里\n千只=千隻\n千扎=千紮\n千里=千里\n卅里=卅里\n升仙=昇仙\n升华=昇華\n升天=昇天\n升平=昇平\n升斗=升斗\n升汞=昇汞\n升阳=昇陽\n半只=半隻\n半干=半乾\n半里=半里\n卌里=卌里\n华发=華髮\n华里=華里\n单只=單隻\n南回=南迴\n南征=南征\n南斗=南斗\n南筑=南筑\n南里=南里\n博汇=博彙\n卜征=卜征\n占卜=占卜\n卡里=卡里\n卤制=滷製\n卤面=滷麵\n印制=印製\n卷上=捲上\n卷了=捲了\n卷云=捲雲\n卷住=捲住\n卷入=捲入\n卷刃=捲刃\n卷到=捲到\n卷动=捲動\n卷包=捲包\n卷去=捲去\n卷发=捲髮\n卷回=捲回\n卷图=捲圖\n卷土=捲土\n卷尺=捲尺\n卷帘=捲簾\n卷开=捲開\n卷心=捲心\n卷成=捲成\n卷扬=捲揚\n卷拢=捲攏\n卷旋=捲旋\n卷曲=捲曲\n卷来=捲來\n卷棚=捲棚\n卷款=捲款\n卷毛=捲毛\n卷浪=捲浪\n卷烟=捲菸\n卷筒=捲筒\n卷纸=捲紙\n卷缠=捲纏\n卷缩=捲縮\n卷翘=捲翹\n卷舌=捲舌\n卷袖=捲袖\n卷走=捲走\n卷起=捲起\n卷过=捲過\n卷进=捲進\n卷逃=捲逃\n卷钢=捲鋼\n卷须=卷鬚\n卷风=捲風\n卷饼=捲餅\n历书=曆書\n历元=曆元\n历命=曆命\n历头=曆頭\n历始=曆始\n历室=曆室\n历尾=曆尾\n历引=曆引\n历指=曆指\n历本=曆本\n历法=曆法\n历狱=曆獄\n历纪=曆紀\n历象=曆象\n厘金=厘金\n原钟=原鐘\n县志=縣誌\n又云=又云\n双折=雙摺\n反卷=反捲\n反复=反覆\n反斗=反斗\n发丝=髮絲\n发乳=髮乳\n发匪=髮匪\n发卡=髮卡\n发卷=髮捲\n发困=發睏\n发圈=髮圈\n发型=髮型\n发夹=髮夾\n发套=髮套\n发妻=髮妻\n发姐=髮姐\n发尾=髮尾\n发屋=髮屋\n发布=發佈\n发带=髮帶\n发干=發乾\n发廊=髮廊\n发式=髮式\n发指=髮指\n发旋=髮旋\n发束=髮束\n发松=發鬆\n发根=髮根\n发梢=髮梢\n发梳=髮梳\n发油=髮油\n发泄=發洩\n发漂=髮漂\n发状=髮狀\n发癣=髮癬\n发禁=髮禁\n发笺=髮箋\n发箍=髮箍\n发簪=髮簪\n发纱=髮紗\n发结=髮結\n发缨=髮纓\n发网=髮網\n发肤=髮膚\n发胶=髮膠\n发脚=髮腳\n发腊=髮臘\n发色=髮色\n发菜=髮菜\n发蒙=發矇\n发蜡=髮蠟\n发质=髮質\n发辫=髮辮\n发量=髮量\n发针=髮針\n发钗=髮釵\n发长=髮長\n发间=髮間\n发际=髮際\n发雕=髮雕\n发霜=髮霜\n发面=發麵\n发顶=髮頂\n发须=髮鬚\n发饰=髮飾\n发香=髮香\n发髻=髮髻\n发鬓=髮鬢\n取舍=取捨\n变松=變鬆\n口干=口乾\n口钟=口鐘\n古云=古云\n古钟=古鐘\n叩钟=叩鐘\n只准=只准\n只字=隻字\n只影=隻影\n只手=隻手\n只日=隻日\n只眼=隻眼\n只立=隻立\n只身=隻身\n叮当=叮噹\n台凳=檯凳\n台制=臺製\n台历=檯曆\n台山=台山\n台州=台州\n台布=檯布\n台扇=檯扇\n台灯=檯燈\n台球=檯球\n台盘=檯盤\n台秤=檯秤\n台笔=檯筆\n台鉴=臺鑒\n台钟=檯鐘\n台面=檯面\n台风=颱風\n叶音=叶音\n叶韵=叶韻\n号志=號誌\n吁了=吁了\n吃姜=吃薑\n吃面=吃麵\n各里=各里\n合历=合曆\n合家=閤家\n吉里=吉里\n吊丧=弔喪\n吊书=弔書\n吊古=弔古\n吊唁=弔唁\n吊喉=弔喉\n吊喭=弔喭\n吊头=弔頭\n吊奠=弔奠\n吊孝=弔孝\n吊客=弔客\n吊宴=弔宴\n吊影=弔影\n吊慰=弔慰\n吊拷=弔拷\n吊撒=弔撒\n吊文=弔文\n吊斗=吊斗\n吊旗=弔旗\n吊民=弔民\n吊着=吊著\n吊祭=弔祭\n吊纸=弔紙\n吊词=弔詞\n吊诡=弔詭\n吊谎=弔謊\n吊钟=吊鐘\n吊问=弔問\n吊鹤=弔鶴\n同里=同里\n名表=名錶\n后丰=后豐\n后冠=后冠\n后制=後製\n后土=后土\n后妃=后妃\n后娘=後孃\n后帝=后帝\n后摆=後襬\n后王=后王\n后皇=后皇\n后稷=后稷\n后羿=后羿\n后角=后角\n后辛=后辛\n后辟=后辟\n后里=后里\n向导=嚮導\n向应=嚮應\n向往=嚮往\n向慕=嚮慕\n向明=嚮明\n向晦=嚮晦\n向着=向著\n向者=曏者\n向迩=嚮邇\n吕后=呂后\n吧台=吧檯\n吸干=吸乾\n吹发=吹髮\n吹干=吹乾\n吹胡=吹鬍\n呈准=呈准\n周历=周曆\n周回=週迴\n和面=和麵\n咒愿=咒愿\n咣当=咣噹\n咯当=咯噹\n咸丰=咸豐\n咸亨=咸亨\n咸信=咸信\n咸兴=咸興\n咸卤=鹹鹵\n咸同=咸同\n咸和=咸和\n咸宁=咸寧\n咸安=咸安\n咸宜=咸宜\n咸宾=咸賓\n咸平=咸平\n咸康=咸康\n咸池=咸池\n咸淳=咸淳\n咸熙=咸熙\n咸通=咸通\n咸镜=咸鏡\n咸阳=咸陽\n咸雍=咸雍\n咽了=嚥了\n咽干=咽乾\n哀吊=哀弔\n品尝=品嚐\n品汇=品彙\n哄伙=鬨夥\n哈里=哈里\n响钟=響鐘\n哥里=哥里\n哪只=哪隻\n唁吊=唁弔\n唇干=唇乾\n商历=商曆\n啷当=啷噹\n喂了=餵了\n喝干=喝乾\n喝采=喝采\n嘉谷=嘉穀\n嘉里=嘉里\n嘴松=嘴鬆\n嚼谷=嚼穀\n囚系=囚繫\n四只=四隻\n四斗=四斗\n四里=四里\n回佣=回佣\n回冲=回沖\n回匝=迴匝\n回卷=回捲\n回历=回曆\n回向=迴向\n回响=迴響\n回圈=迴圈\n回复=回覆\n回天=迴天\n回带=迴帶\n回廊=迴廊\n回归=迴歸\n回心=迴心\n回护=迴護\n回文=迴文\n回斡=迴斡\n回旋=迴旋\n回梦=迴夢\n回流=迴流\n回游=迴游\n回环=迴環\n回着=回著\n回穴=迴穴\n回绕=迴繞\n回翔=迴翔\n回肠=迴腸\n回腕=迴腕\n回荡=迴盪\n回诵=迴誦\n回路=迴路\n回转=迴轉\n回避=迴避\n回里=回里\n回銮=迴鑾\n回雪=迴雪\n回音=迴音\n回风=迴風\n回飙=迴飆\n团伙=團伙\n团子=糰子\n团粉=糰粉\n困乏=睏乏\n困倦=睏倦\n困意=睏意\n困觉=睏覺\n国历=國曆\n土制=土製\n地志=地誌\n坐台=坐檯\n坐钟=坐鐘\n坤表=坤錶\n坨里=坨里\n垂发=垂髮\n埔里=埔里\n塔钟=塔鐘\n墓志=墓誌\n墟里=墟里\n墨发=墨髮\n墨斗=墨斗\n壁志=壁誌\n壁钟=壁鐘\n壮面=壯麵\n备御=備禦\n复习=複習\n复信=覆信\n复写=複寫\n复决=複決\n复函=覆函\n复列=複列\n复利=複利\n复制=複製\n复印=複印\n复句=複句\n复叶=複葉\n复合=複合\n复名=複名\n复呈=覆呈\n复命=覆命\n复墓=覆墓\n复壁=複壁\n复复=複復\n复姓=複姓\n复审=複審\n复帐=覆帳\n复式=複式\n复意=複意\n复按=覆按\n复数=複數\n复文=覆文\n复方=複方\n复本=複本\n复杂=複雜\n复果=複果\n复查=複查\n复校=覆校\n复核=複核\n复检=複檢\n复比=複比\n复测=複測\n复用=複用\n复电=覆電\n复盐=複鹽\n复目=複目\n复眼=複眼\n复种=複種\n复称=複稱\n复穴=複穴\n复线=複線\n复肥=複肥\n复色=複色\n复苏=復甦\n复襦=複襦\n复视=複視\n复训=複訓\n复议=複議\n复评=複評\n复诊=複診\n复词=複詞\n复试=複試\n复诵=複誦\n复赛=複賽\n复辟=復辟\n复述=複述\n复选=複選\n复道=複道\n复钱=複錢\n复阁=複閣\n复阅=複閱\n复音=複音\n复韵=複韻\n复频=複頻\n复验=複驗\n夏历=夏曆\n外制=外製\n多只=多隻\n多采=多采\n多里=多里\n大丑=大丑\n大冲=大沖\n大历=大曆\n大只=大隻\n大咸=大咸\n大斗=大斗\n大曲=大麴\n大采=大采\n大里=大里\n大钟=大鐘\n天历=天曆\n天台=天台\n天后=天后\n天干=天干\n太冲=太沖\n太后=太后\n太干=太乾\n太松=太鬆\n头发=頭髮\n奇台=奇台\n奉干=奉干\n奏折=奏摺\n女丑=女丑\n奶卷=奶捲\n奸尸=姦屍\n好困=好睏\n好干=好乾\n如干=如干\n妆发=妝髮\n妖后=妖后\n姜丝=薑絲\n姜斋=薑齋\n姜末=薑末\n姜桂=薑桂\n姜母=薑母\n姜汁=薑汁\n姜汤=薑湯\n姜片=薑片\n姜糖=薑糖\n姜茶=薑茶\n姜蓉=薑蓉\n姜辣=薑辣\n姜饼=薑餅\n姜黄=薑黃\n姿采=姿采\n娘家=孃家\n子云=子云\n字汇=字彙\n存折=存摺\n季咸=季咸\n孤征=孤征\n守御=守禦\n官准=官准\n官历=官曆\n定制=定製\n宜云=宜云\n宝历=寶曆\n宝志=寶誌\n宵征=宵征\n家什=傢什\n家伙=傢伙\n家俱=傢俱\n家具=傢俱\n家私=傢俬\n宽松=寬鬆\n宽面=寬麵\n密折=密摺\n富里=富里\n察干=察干\n寮采=寮寀\n对冲=對沖\n对折=對摺\n对表=對錶\n寺钟=寺鐘\n寿面=壽麵\n封后=封后\n射干=射干\n小丑=小丑\n小云=小云\n小几=小几\n小只=小隻\n小尝=小嚐\n小钟=小鐘\n尚面=尚麵\n尝个=嚐個\n尝了=嚐了\n尝出=嚐出\n尝到=嚐到\n尝尝=嚐嚐\n尝尽=嚐盡\n尝点=嚐點\n尝遍=嚐遍\n尝鲜=嚐鮮\n尤里=尤里\n就系=就係\n尸位=尸位\n尸利=尸利\n尸祝=尸祝\n尸禄=尸祿\n尸臣=尸臣\n尸解=尸解\n尸谏=尸諫\n尸饔=尸饔\n尸鸠=尸鳩\n尼采=尼采\n尽先=儘先\n尽可=儘可\n尽够=儘夠\n尽子=儘子\n尽尽=儘儘\n尽快=儘快\n尽性=儘性\n尽想=儘想\n尽教=儘教\n尽早=儘早\n尽管=儘管\n尽自=儘自\n尽让=儘讓\n尽速=儘速\n尽量=儘量\n尿斗=尿斗\n居里=居里\n展采=展采\n山斗=山斗\n岳云=岳雲\n岳家=岳家\n峰回=峰迴\n川后=川后\n川谷=川穀\n州里=州里\n巡回=巡迴\n左里=左里\n巧历=巧曆\n巨制=鉅製\n巫咸=巫咸\n己丑=己丑\n已系=已係\n巴斗=巴斗\n巴里=巴里\n布划=佈劃\n布复=布覆\n布谷=布穀\n布里=布里\n帝后=帝后\n席卷=席捲\n干与=干與\n干丝=乾絲\n干乔=乾喬\n干井=乾井\n干产=乾產\n干亲=乾親\n干休=干休\n干儿=乾兒\n干冰=乾冰\n干冷=乾冷\n干净=乾淨\n干凉=乾涼\n干刍=乾芻\n干制=乾製\n干化=乾化\n干卦=乾卦\n干台=乾颱\n干号=乾號\n干呕=乾嘔\n干和=乾和\n干咳=乾咳\n干咽=乾嚥\n干哑=乾啞\n干哕=乾噦\n干哥=乾哥\n干哭=乾哭\n干唱=乾唱\n干啤=乾啤\n干啼=乾啼\n干嚎=乾嚎\n干图=乾圖\n干土=乾土\n干地=乾地\n干坐=乾坐\n干坞=乾塢\n干城=干城\n干塘=乾塘\n干女=乾女\n干妈=乾媽\n干妹=乾妹\n干姊=乾姊\n干姐=乾姐\n干姜=乾薑\n干娘=乾孃\n干子=乾子\n干季=乾季\n干宅=乾宅\n干将=干將\n干尸=乾屍\n干巴=乾巴\n干布=乾布\n干干=乾乾\n干式=乾式\n干弟=乾弟\n干急=乾急\n干性=乾性\n干戈=干戈\n干戚=干鏚\n干扰=干擾\n干折=乾折\n干拌=乾拌\n干挠=干撓\n干捞=乾撈\n干擦=乾擦\n干支=干支\n干政=干政\n干料=乾料\n干断=乾斷\n干旦=乾旦\n干旱=乾旱\n干时=干時\n干暖=乾暖\n干曜=乾曜\n干材=乾材\n干杯=乾杯\n干果=乾果\n干枝=乾枝\n干枯=乾枯\n干柴=乾柴\n干梅=乾梅\n干死=乾死\n干池=乾池\n干沟=乾溝\n干没=乾沒\n干洗=乾洗\n干涉=干涉\n干涩=乾澀\n干涸=乾涸\n干渴=乾渴\n干湿=乾溼\n干溪=乾溪\n干滩=乾灘\n干漆=乾漆\n干炒=乾炒\n干点=乾點\n干烧=乾燒\n干热=乾熱\n干焦=乾焦\n干煸=乾煸\n干熬=乾熬\n干燥=乾燥\n干爸=乾爸\n干爹=乾爹\n干爽=乾爽\n干片=乾片\n干犯=干犯\n干田=乾田\n干电=乾電\n干疥=乾疥\n干瘦=乾瘦\n干瘪=乾癟\n干瘾=乾癮\n干癣=乾癬\n干白=乾白\n干的=乾的\n干眼=乾眼\n干着=幹著\n干硬=乾硬\n干碍=干礙\n干礼=乾禮\n干禄=干祿\n干稿=乾稿\n干站=乾站\n干笑=乾笑\n干等=乾等\n干粉=乾粉\n干粮=乾糧\n干糇=乾餱\n干系=干係\n干红=乾紅\n干纲=乾綱\n干结=乾結\n干绷=乾繃\n干耗=乾耗\n干聊=乾聊\n干肉=乾肉\n干股=乾股\n干肥=乾肥\n干脆=乾脆\n干花=乾花\n干苔=乾薹\n干草=乾草\n干菜=乾菜\n干落=乾落\n干薪=乾薪\n干虔=乾虔\n干衣=乾衣\n干裂=乾裂\n干谒=干謁\n干象=乾象\n干贝=乾貝\n干货=乾貨\n干躁=乾躁\n干连=干連\n干透=乾透\n干造=乾造\n干逼=乾逼\n干邑=干邑\n干酪=乾酪\n干醋=乾醋\n干重=乾重\n干量=乾量\n干锅=乾鍋\n干雷=乾雷\n干面=乾麵\n干预=干預\n干颡=乾顙\n干饭=乾飯\n干馆=乾館\n干馏=乾餾\n干鱼=乾魚\n干鲜=乾鮮\n年历=年曆\n年谷=年穀\n并发=併發\n广舍=廣捨\n庆历=慶曆\n庆吊=慶弔\n应钟=應鐘\n废后=廢后\n座钟=座鐘\n庵舍=菴舍\n廿里=廿里\n开伙=開伙\n开吊=開弔\n异采=異采\n弃舍=棄捨\n弄干=弄乾\n弄松=弄鬆\n弘历=弘曆\n弥弥=瀰瀰\n弥漫=瀰漫\n弥蒙=彌矇\n彊御=彊禦\n当周=當週\n当啷=噹啷\n当当=噹噹\n录制=錄製\n彩胜=綵勝\n彭咸=彭咸\n影后=影后\n征东=征東\n征伐=征伐\n征剿=征剿\n征北=征北\n征南=征南\n征台=征臺\n征和=征和\n征夫=征夫\n征尘=征塵\n征帆=征帆\n征彸=征彸\n征戍=征戍\n征战=征戰\n征敛=征斂\n征旆=征旆\n征服=征服\n征程=征程\n征缅=征緬\n征衣=征衣\n征衫=征衫\n征西=征西\n征讨=征討\n征辟=徵辟\n征途=征途\n征马=征馬\n征驾=征駕\n很干=很乾\n很松=很鬆\n得采=得采\n徘回=徘迴\n御侮=禦侮\n御制=御製\n御寇=禦寇\n御寒=禦寒\n御敌=禦敵\n德干=德干\n德里=德里\n心系=心繫\n志哀=誌哀\n志喜=誌喜\n志庆=誌慶\n志异=誌異\n志悼=誌悼\n快干=快乾\n念了=唸了\n怀表=懷錶\n怀钟=懷鐘\n总发=總髮\n总台=總檯\n总汇=總彙\n恩准=恩准\n息谷=息穀\n悬钟=懸鐘\n悲筑=悲筑\n情系=情繫\n情采=情采\n惊钟=驚鐘\n惺松=惺鬆\n意面=意麵\n愿朴=愿樸\n慰借=慰藉\n懈松=懈鬆\n我系=我係\n戚里=戚里\n截发=截髮\n戬谷=戩穀\n戴表=戴錶\n戽斗=戽斗\n所云=所云\n所系=所繫\n手制=手製\n手折=手摺\n手松=手鬆\n手表=手錶\n扎了=紮了\n扑冬=撲鼕\n打制=打製\n打谷=打穀\n打钟=打鐘\n托了=託了\n托里=托里\n扞御=扞禦\n扬谷=揚穀\n扯面=扯麵\n批准=批准\n批回=批迴\n批复=批覆\n承制=承製\n抗御=抗禦\n折叠=摺疊\n折台=折檯\n折合=摺合\n折奏=摺奏\n折好=摺好\n折子=摺子\n折尺=摺尺\n折扇=摺扇\n折梯=摺梯\n折椅=摺椅\n折痕=摺痕\n折篷=摺篷\n折纸=摺紙\n折裙=摺裙\n折页=摺頁\n护发=護髮\n披发=披髮\n抵御=抵禦\n抹干=抹乾\n抻面=抻麵\n抽干=抽乾\n抽斗=抽斗\n抿发=抿髮\n拂须=拂鬚\n拈须=拈鬚\n拉升=拉昇\n拉里=拉里\n拉面=拉麵\n拌面=拌麵\n拔发=拔髮\n拔须=拔鬚\n拖斗=拖斗\n拗别=拗彆\n拘系=拘繫\n拚斗=拚鬥\n拚舍=拚捨\n拜复=拜覆\n拜斗=拜斗\n拟制=擬製\n拧干=擰乾\n拧松=擰鬆\n拨谷=撥穀\n括发=括髮\n拭干=拭乾\n拾沈=拾瀋\n拿云=拏雲\n挂历=掛曆\n挂斗=掛斗\n挂表=掛錶\n挂钟=掛鐘\n挂面=掛麵\n挡御=擋禦\n挨了=捱了\n挽曲=輓曲\n捆吊=綑吊\n捉发=捉髮\n捋采=捋采\n捍御=捍禦\n捏制=捏製\n捞干=撈乾\n捞面=撈麵\n换发=換髮\n换只=換隻\n据云=據云\n捵面=捵麵\n捻须=捻鬚\n掉发=掉髮\n排须=排鬚\n控卷=控捲\n揉面=揉麵\n提制=提製\n握发=握髮\n揩干=揩乾\n揪发=揪髮\n揪须=揪鬚\n搋面=搋麵\n摄制=攝製\n摆钟=擺鐘\n摸钟=摸鐘\n撇吊=撇弔\n撞钟=撞鐘\n擀面=擀麵\n擐系=擐繫\n擢发=擢髮\n擦干=擦乾\n收获=收穫\n放松=放鬆\n故云=故云\n故里=故里\n数里=數里\n敲钟=敲鐘\n整只=整隻\n文丑=文丑\n文采=文采\n斗储=斗儲\n斗六=斗六\n斗升=斗升\n斗南=斗南\n斗哄=鬥鬨\n斗城=斗城\n斗大=斗大\n斗姆=斗姆\n斗子=斗子\n斗室=斗室\n斗宿=斗宿\n斗居=斗居\n斗山=斗山\n斗帐=斗帳\n斗店=斗店\n斗府=斗府\n斗拱=斗拱\n斗数=斗數\n斗斋=斗齋\n斗方=斗方\n斗杓=斗杓\n斗极=斗極\n斗柄=斗柄\n斗栱=斗栱\n斗概=斗概\n斗母=斗母\n斗渠=斗渠\n斗灯=斗燈\n斗然=斗然\n斗的=斗的\n斗真=斗真\n斗笠=斗笠\n斗筲=斗筲\n斗箕=斗箕\n斗篷=斗篷\n斗纹=斗紋\n斗绝=斗絕\n斗胆=斗膽\n斗薮=斗藪\n斗车=斗車\n斗转=斗轉\n斗酒=斗酒\n斗量=斗量\n斗门=斗門\n斗顿=斗頓\n斗食=斗食\n斗香=斗香\n斗魁=斗魁\n料斗=料斗\n斤斗=斤斗\n断发=斷髮\n斯干=斯干\n斯里=斯里\n新历=新曆\n方几=方几\n方志=方誌\n方里=方里\n施舍=施捨\n旋回=旋迴\n旋松=旋鬆\n旋辟=旋辟\n旋里=旋里\n无干=無干\n日制=日製\n日历=日曆\n日干=日干\n日志=日誌\n日里=日里\n旧历=舊曆\n旧表=舊錶\n旧钟=舊鐘\n旱干=旱乾\n时钟=時鐘\n昆曲=崑曲\n明了=明瞭\n明复=明覆\n昏困=昏睏\n星历=星曆\n星回=星迴\n星斗=星斗\n春卷=春捲\n是只=是隻\n晒干=曬乾\n晒谷=曬穀\n晚钟=晚鐘\n晞发=晞髮\n晨钟=晨鐘\n普里=普里\n晾干=晾乾\n曰云=曰云\n曲卷=曲捲\n曲尘=麴塵\n曲生=麴生\n曲菌=麴菌\n曲蘖=麴櫱\n曲车=麴車\n曲酒=麴酒\n曲钱=麴錢\n曲院=麴院\n曲霉=麴黴\n更钟=更鐘\n曹里=曹里\n月历=月曆\n有云=有云\n有只=有隻\n有采=有采\n朔里=朔里\n朝钟=朝鐘\n木制=木製\n木钟=木鐘\n未干=未乾\n本里=本里\n术赤=朮赤\n朱俊=朱儁\n朱卷=硃卷\n朱批=硃批\n朱砂=硃砂\n朱笔=硃筆\n朱红=硃紅\n朱色=硃色\n朱谕=硃諭\n朱里=朱里\n杂志=雜誌\n杂面=雜麵\n杏干=杏乾\n束发=束髮\n条几=條几\n杯干=杯乾\n杯面=杯麵\n松了=鬆了\n松些=鬆些\n松动=鬆動\n松劲=鬆勁\n松发=鬆發\n松口=鬆口\n松喉=鬆喉\n松土=鬆土\n松垮=鬆垮\n松宽=鬆寬\n松开=鬆開\n松弛=鬆弛\n松快=鬆快\n松懈=鬆懈\n松手=鬆手\n松扣=鬆釦\n松掉=鬆掉\n松放=鬆放\n松散=鬆散\n松松=鬆鬆\n松柔=鬆柔\n松气=鬆氣\n松浮=鬆浮\n松狮=鬆獅\n松糕=鬆糕\n松紧=鬆緊\n松绑=鬆綁\n松缓=鬆緩\n松脆=鬆脆\n松脱=鬆脫\n松蛋=鬆蛋\n松解=鬆解\n松起=鬆起\n松软=鬆軟\n松通=鬆通\n松饼=鬆餅\n板岩=板岩\n板板=闆闆\n枕借=枕藉\n林冲=林沖\n林钟=林鐘\n果干=果乾\n枯干=枯乾\n架钟=架鐘\n某只=某隻\n染发=染髮\n染干=染干\n柜台=櫃檯\n查干=查干\n柯里=柯里\n柿干=柿乾\n标志=標誌\n栏干=欄干\n核准=核准\n核复=核覆\n根须=根鬚\n格里=格里\n桃干=桃乾\n案准=案准\n案几=案几\n桌几=桌几\n桌历=桌曆\n桑干=桑乾\n梅干=梅乾\n梅里=梅里\n梓里=梓里\n梦回=夢迴\n梦系=夢繫\n梨干=梨乾\n械系=械繫\n梳发=梳髮\n检复=檢覆\n棉制=棉製\n棱台=稜臺\n植发=植髮\n榨干=榨乾\n模制=模製\n橡斗=橡斗\n欧里=歐里\n欺蒙=欺矇\n歌后=歌后\n歌钟=歌鐘\n此系=此係\n武丑=武丑\n武后=武后\n死面=死麵\n殖谷=殖穀\n母后=母后\n母钟=母鐘\n每只=每隻\n比干=比干\n毕升=畢昇\n毛发=毛髮\n毛姜=毛薑\n毫发=毫髮\n水干=水乾\n水斗=水斗\n水表=水錶\n永历=永曆\n汇业=滙業\n汇丰=滙豐\n汇刊=彙刊\n汇总=彙總\n汇报=彙報\n汇整=彙整\n汇映=彙映\n汇算=彙算\n汇纂=彙纂\n汇编=彙編\n汇辑=彙輯\n汇集=彙集\n江干=江干\n污蔑=汙衊\n汤团=湯糰\n汤面=湯麵\n沈州=瀋州\n沈水=瀋水\n沈河=瀋河\n沈海=瀋海\n沈阳=瀋陽\n没采=沒采\n沥干=瀝乾\n河干=河干\n油面=油麵\n沾面=沾麵\n泄了=洩了\n泄出=洩出\n泐复=泐覆\n泡制=泡製\n泡面=泡麵\n波里=波里\n注云=注云\n泪干=淚乾\n泰斗=泰斗\n洋面=洋麵\n洗发=洗髮\n洪升=洪昇\n洪适=洪适\n洪钟=洪鐘\n流干=流乾\n浇制=澆製\n浓发=濃髮\n浓郁=濃郁\n浮松=浮鬆\n海干=海乾\n海淀=海淀\n海里=海里\n浸制=浸製\n涂坤=涂坤\n涂姓=涂姓\n涂月=涂月\n涂着=塗著\n润发=潤髮\n液面=液麵\n涳蒙=涳濛\n涸干=涸乾\n淋冲=淋沖\n淑郁=淑郁\n清台=清檯\n港制=港製\n游出=游出\n游回=游回\n溜须=溜鬚\n溟蒙=溟濛\n溲面=溲麵\n滑借=滑藉\n滴干=滴乾\n漏斗=漏斗\n澒蒙=澒濛\n灌制=灌製\n火斗=火斗\n灰发=灰髮\n灰胡=灰鬍\n灰蒙=灰濛\n炆面=炆麵\n炒面=炒麵\n炮制=炮製\n点钟=點鐘\n炼制=煉製\n烘制=烘製\n烘干=烘乾\n烟卷=菸捲\n烟叶=菸葉\n烟斗=菸斗\n烤干=烤乾\n烦复=煩複\n烧制=燒製\n烧干=燒乾\n烩面=燴麵\n烫发=燙髮\n烫面=燙麵\n烹制=烹製\n焖面=燜麵\n焗面=焗麵\n焙干=焙乾\n焦干=焦乾\n焦获=焦穫\n煎面=煎麵\n煨干=煨乾\n煮面=煮麵\n煴斗=熅斗\n熏制=熏製\n熨斗=熨斗\n熬制=熬製\n燎发=燎髮\n燕几=燕几\n爱困=愛睏\n牖里=牖里\n牛只=牛隻\n牵系=牽繫\n特准=特准\n特制=特製\n特里=特里\n犬只=犬隻\n猪只=豬隻\n玄制=玄製\n玉制=玉製\n玉历=玉曆\n玉斗=玉斗\n玉里=玉里\n王后=王后\n珂里=珂里\n球台=球檯\n球后=球后\n理发=理髮\n琴钟=琴鐘\n瓦里=瓦里\n甄后=甄后\n生发=生髮\n生姜=生薑\n甩发=甩髮\n甪里=甪里\n甫里=甫里\n田谷=田穀\n申复=申覆\n电复=電覆\n电表=電錶\n电钟=電鐘\n留发=留髮\n畚斗=畚斗\n疏松=疏鬆\n疑系=疑係\n疲困=疲睏\n癸丑=癸丑\n白发=白髮\n白干=白乾\n白术=白朮\n白胡=白鬍\n白面=白麵\n白须=白鬚\n百只=百隻\n百谷=百穀\n百里=百里\n的钟=的鐘\n皇历=皇曆\n皇后=皇后\n皓发=皓髮\n皮制=皮製\n皮松=皮鬆\n皱别=皺彆\n皱折=皺摺\n监制=監製\n监系=監繫\n盗钟=盜鐘\n盘回=盤迴\n直发=直髮\n相冲=相沖\n相干=相干\n相里=相里\n看表=看錶\n看钟=看鐘\n眼干=眼乾\n瞳蒙=瞳矇\n短发=短髮\n短须=短鬚\n矮几=矮几\n石几=石几\n码表=碼錶\n研制=研製\n砰当=砰噹\n破表=破錶\n硗确=磽确\n硬面=硬麵\n确瘠=确瘠\n确系=確係\n碎发=碎髮\n碑志=碑誌\n碗面=碗麵\n碰钟=碰鐘\n磁制=磁製\n磨制=磨製\n磬钟=磬鐘\n示复=示覆\n礼斗=禮斗\n祝发=祝髮\n神采=神采\n神里=神里\n祭吊=祭弔\n祭尸=祭尸\n禀复=稟覆\n禾谷=禾穀\n秀发=秀髮\n秃发=禿髮\n秋千=鞦韆\n秋发=秋髮\n秋征=秋征\n种谷=種穀\n科斗=科斗\n秒表=秒錶\n秒钟=秒鐘\n秕谷=秕穀\n秘制=祕製\n积谷=積穀\n稀松=稀鬆\n稀里=稀里\n稻谷=稻穀\n穷发=窮髮\n穷里=窮里\n空蒙=空濛\n空钟=空鐘\n竹几=竹几\n竹制=竹製\n笆斗=笆斗\n笋干=筍乾\n笔卷=筆捲\n符采=符采\n筋斗=筋斗\n筑前=筑前\n筑北=筑北\n筑后=筑後\n筑州=筑州\n筑波=筑波\n筑紫=筑紫\n筑肥=筑肥\n筑西=筑西\n筑邦=筑邦\n筑阳=筑陽\n答复=答覆\n筲斗=筲斗\n筵几=筵几\n签了=簽了\n签出=簽出\n签发=簽發\n箕斗=箕斗\n算历=算曆\n米谷=米穀\n米里=米里\n米面=米麵\n粗制=粗製\n粗面=粗麵\n精制=精製\n精松=精鬆\n精采=精采\n糕干=糕乾\n系上=繫上\n系世=繫世\n系个=繫個\n系为=係為\n系了=繫了\n系争=係爭\n系于=繫於\n系住=繫住\n系到=繫到\n系命=繫命\n系囚=繫囚\n系好=繫好\n系带=繫帶\n系心=繫心\n系念=繫念\n系怀=繫懷\n系恋=繫戀\n系扣=係扣\n系指=係指\n系数=係數\n系有=繫有\n系条=繫條\n系泊=繫泊\n系爪=繫爪\n系牢=繫牢\n系狱=繫獄\n系留=繫留\n系着=繫著\n系系=繫系\n系紧=繫緊\n系累=繫累\n系结=繫結\n系绳=繫繩\n系缆=繫纜\n系缚=繫縛\n系腰=繫腰\n系臂=係臂\n系获=係獲\n系裹=繫裹\n系趾=繫趾\n系踵=係踵\n系蹄=係蹄\n系辞=繫辭\n系颈=繫頸\n系马=繫馬\n素借=素藉\n素发=素髮\n紧系=緊繫\n紫姜=紫薑\n縻系=縻繫\n繁复=繁複\n繁钟=繁鐘\n纡回=紆迴\n红发=紅髮\n红钟=紅鐘\n纪历=紀曆\n纳采=納采\n纸制=紙製\n细面=細麵\n织里=織里\n经折=經摺\n结发=結髮\n结采=結采\n绘制=繪製\n绘里=繪里\n绞干=絞乾\n维斗=維斗\n维系=維繫\n绾发=綰髮\n绿发=綠髮\n编发=編髮\n编钟=編鐘\n缝制=縫製\n网御=網禦\n网志=網誌\n羁系=羈繫\n美制=美製\n美发=美髮\n美后=美后\n美里=美里\n羑里=羑里\n群后=群后\n翻台=翻檯\n翻松=翻鬆\n老姜=老薑\n老斗=老斗\n老板=老闆\n老蒙=老懞\n而云=而云\n耕获=耕穫\n联系=聯繫\n肉干=肉乾\n肉松=肉鬆\n肤发=膚髮\n背回=揹回\n胎发=胎髮\n胜肽=胜肽\n胜迹=勝蹟\n胜键=胜鍵\n胡云=胡云\n胡匪=鬍匪\n胡同=衚衕\n胡吣=胡唚\n胡子=鬍子\n胡杰=胡杰\n胡梢=鬍梢\n胡渣=鬍渣\n胡耇=胡耈\n胡须=鬍鬚\n胡髭=鬍髭\n胡髯=鬍髯\n胶卷=膠捲\n能舍=能捨\n脏发=髒髮\n脱发=脫髮\n腌制=醃製\n腐干=腐乾\n腕表=腕錶\n腮斗=腮斗\n腰系=腰繫\n腾升=騰昇\n膨松=膨鬆\n舂谷=舂穀\n舆尸=輿尸\n舍出=捨出\n舍去=捨去\n舍命=捨命\n舍堕=捨墮\n舍实=捨實\n舍己=捨己\n舍弃=捨棄\n舍得=捨得\n舍本=捨本\n舍生=捨生\n舍身=捨身\n舒卷=舒捲\n舞后=舞后\n舰只=艦隻\n船只=船隻\n船钟=船鐘\n艳后=豔后\n艾回=艾迴\n花卷=花捲\n花采=花采\n花钟=花鐘\n芸苔=蕓薹\n芸薹=蕓薹\n芸辉=蕓輝\n苍发=蒼髮\n苍术=蒼朮\n苏里=蘇里\n若干=若干\n英里=英里\n范姜=范姜\n范家=范家\n范里=范里\n茵借=茵藉\n茶几=茶几\n茶面=茶麵\n荆尸=荊尸\n荞面=蕎麵\n荡出=盪出\n荦确=犖确\n莜面=莜麵\n莫里=莫里\n莲须=蓮鬚\n获准=獲准\n菜干=菜乾\n萝卜=蘿蔔\n萦回=縈迴\n萦系=縈繫\n萨里=薩里\n落发=落髮\n蒙事=矇事\n蒙住=矇住\n蒙头=矇頭\n蒙懂=懞懂\n蒙昧=矇昧\n蒙汜=濛汜\n蒙混=矇混\n蒙直=懞直\n蒙眬=矇矓\n蒙眼=矇眼\n蒙瞍=矇瞍\n蒙聩=矇聵\n蒙蒙=濛濛\n蒙蔽=矇蔽\n蒙雾=濛霧\n蒙骗=矇騙\n蒙鸿=濛鴻\n蒜发=蒜髮\n蒸干=蒸乾\n蒸面=蒸麵\n蒿里=蒿里\n蓄发=蓄髮\n蓄胡=蓄鬍\n蓄须=蓄鬚\n蓝发=藍髮\n蓬发=蓬髮\n蓬松=蓬鬆\n蕴借=蘊藉\n薙发=薙髮\n薝卜=薝蔔\n藏历=藏曆\n藤制=藤製\n虎须=虎鬚\n虚冲=虛沖\n虬须=虯鬚\n虾干=蝦乾\n虾须=蝦鬚\n蚁后=蟻后\n蛏干=蟶乾\n蜂后=蜂后\n蟠采=蟠采\n衅钟=釁鐘\n表停=錶停\n表冠=錶冠\n表厂=錶廠\n表壳=錶殼\n表带=錶帶\n表店=錶店\n表快=錶快\n表慢=錶慢\n表板=錶板\n表款=錶款\n表王=錶王\n表盘=錶盤\n表行=錶行\n表转=錶轉\n表速=錶速\n表针=錶針\n表链=錶鏈\n袋表=袋錶\n被发=被髮\n被复=被複\n袭卷=襲捲\n裁制=裁製\n装折=裝摺\n西历=西曆\n西后=西后\n西征=西征\n西里=西里\n见复=見覆\n角里=角里\n觔斗=觔斗\n触须=觸鬚\n言云=言云\n警钟=警鐘\n订制=訂製\n讬了=託了\n词汇=詞彙\n词采=詞采\n译制=譯製\n试制=試製\n诗云=詩云\n诗钟=詩鐘\n该钟=該鐘\n诬蔑=誣衊\n语云=語云\n语汇=語彙\n诺里=諾里\n调制=調製\n调表=調錶\n谢里=謝里\n谦冲=謙沖\n谷人=穀人\n谷仓=穀倉\n谷圭=穀圭\n谷场=穀場\n谷城=穀城\n谷壳=穀殼\n谷子=穀子\n谷日=穀日\n谷旦=穀旦\n谷梁=穀梁\n谷物=穀物\n谷皮=穀皮\n谷穗=穀穗\n谷米=穀米\n谷类=穀類\n谷粉=穀粉\n谷粒=穀粒\n谷糠=穀糠\n谷舱=穀艙\n谷苗=穀苗\n谷草=穀草\n谷道=穀道\n谷里=谷里\n谷阳=穀陽\n谷雨=穀雨\n谷风=穀風\n谷食=穀食\n谿谷=谿谷\n豆干=豆乾\n豆面=豆麵\n贝里=貝里\n贤后=賢后\n贯斗=貫斗\n贵筑=貴筑\n贾后=賈后\n赌台=賭檯\n赞了=讚了\n赤术=赤朮\n赶制=趕製\n跟斗=跟斗\n路志=路誌\n路里=路里\n跳表=跳錶\n躏借=躪藉\n车斗=車斗\n轧制=軋製\n转台=轉檯\n轮回=輪迴\n轻松=輕鬆\n输征=輸征\n辛丑=辛丑\n辞汇=辭彙\n辞采=辭采\n辟谷=辟穀\n辫发=辮髮\n辽沈=遼瀋\n迂回=迂迴\n过冲=過沖\n过松=過鬆\n返里=返里\n这只=這隻\n这钟=這鐘\n远征=遠征\n连系=連繫\n迟回=遲迴\n迷蒙=迷濛\n逆钟=逆鐘\n逋发=逋髮\n递回=遞迴\n通历=通曆\n造曲=造麴\n造钟=造鐘\n逮系=逮繫\n遄征=遄征\n道冲=道沖\n道咸=道咸\n道里=道里\n邑里=邑里\n那卷=那捲\n那只=那隻\n邻里=鄰里\n郁哉=郁哉\n郁朴=郁樸\n郁李=郁李\n郁烈=郁烈\n郁穆=郁穆\n郁郁=鬱郁\n郁馥=郁馥\n郘钟=郘鐘\n配制=配製\n酒帘=酒帘\n酒曲=酒麴\n酝借=醞藉\n酥松=酥鬆\n酱面=醬麵\n酿制=釀製\n醇郁=醇郁\n采制=採製\n采地=采地\n采声=采聲\n采头=采頭\n采女=采女\n采烈=采烈\n采绿=采綠\n采缉=采緝\n采色=采色\n采芑=采芑\n采芹=采芹\n采苓=采苓\n采菽=采菽\n采葛=采葛\n采薇=采薇\n采蘩=采蘩\n采衣=采衣\n采诗=采詩\n采邑=采邑\n采采=采采\n里乘=里乘\n里亚=里亞\n里人=里人\n里仁=里仁\n里党=里黨\n里兹=里茲\n里加=里加\n里名=里名\n里君=里君\n里咽=裡嚥\n里奥=里奧\n里宰=里宰\n里尔=里爾\n里尼=里尼\n里居=里居\n里巷=里巷\n里布=里布\n里弄=里弄\n里扣=里扣\n里拉=里拉\n里斯=里斯\n里昂=里昂\n里望=里望\n里根=里根\n里欧=里歐\n里正=里正\n里氏=里氏\n里民=里民\n里港=里港\n里甲=里甲\n里社=里社\n里科=里科\n里程=里程\n里约=里約\n里纳=里納\n里美=里美\n里老=里老\n里耳=里耳\n里肌=里肌\n里胥=里胥\n里舍=里舍\n里语=里語\n里谚=里諺\n里豪=里豪\n里路=里路\n里长=里長\n里门=里門\n里闬=里閈\n里闾=里閭\n重制=重製\n重复=重複\n重折=重摺\n野姜=野薑\n金发=金髮\n金斗=金斗\n金表=金錶\n金钟=金鐘\n钟上=鐘上\n钟下=鐘下\n钟不=鐘不\n钟乐=鐘樂\n钟体=鐘體\n钟停=鐘停\n钟关=鐘關\n钟匠=鐘匠\n钟口=鐘口\n钟响=鐘響\n钟塔=鐘塔\n钟壁=鐘壁\n钟声=鐘聲\n钟太=鐘太\n钟头=鐘頭\n钟好=鐘好\n钟山=鐘山\n钟差=鐘差\n钟座=鐘座\n钟形=鐘形\n钟律=鐘律\n钟快=鐘快\n钟慢=鐘慢\n钟摆=鐘擺\n钟敲=鐘敲\n钟有=鐘有\n钟楼=鐘樓\n钟模=鐘模\n钟没=鐘沒\n钟漏=鐘漏\n钟点=鐘點\n钟王=鐘王\n钟琴=鐘琴\n钟的=鐘的\n钟盘=鐘盤\n钟相=鐘相\n钟磬=鐘磬\n钟纽=鐘紐\n钟罩=鐘罩\n钟腰=鐘腰\n钟螺=鐘螺\n钟行=鐘行\n钟表=鐘錶\n钟被=鐘被\n钟调=鐘調\n钟身=鐘身\n钟速=鐘速\n钟面=鐘面\n钟顶=鐘頂\n钟鸣=鐘鳴\n钟鼎=鐘鼎\n钟鼓=鐘鼓\n钢制=鋼製\n钧复=鈞覆\n钱谷=錢穀\n铁制=鐵製\n铁钟=鐵鐘\n铅制=鉛製\n铜制=銅製\n铜钟=銅鐘\n铝制=鋁製\n铯钟=銫鐘\n铲斗=鏟斗\n银制=銀製\n银发=銀髮\n银朱=銀硃\n银须=銀鬚\n铸钟=鑄鐘\n锅伙=鍋伙\n锦里=錦里\n长几=長几\n长历=長曆\n长发=長髮\n长征=長征\n长胡=長鬍\n长须=長鬚\n门斗=門斗\n闷表=悶錶\n闹表=鬧錶\n闹钟=鬧鐘\n闾里=閭里\n阑干=闌干\n阙里=闕里\n阮咸=阮咸\n防台=防颱\n防御=防禦\n阳历=陽曆\n阳谷=陽穀\n阴历=陰曆\n阴干=陰乾\n阿咸=阿咸\n阿斗=阿斗\n阿里=阿里\n陈冲=陳沖\n陈升=陳昇\n陨获=隕穫\n陪吊=陪弔\n陶制=陶製\n隐几=隱几\n难舍=難捨\n雅筑=雅筑\n零只=零隻\n霍里=霍里\n青帘=青帘\n面人=麵人\n面价=麵價\n面包=麵包\n面厂=麵廠\n面团=麵糰\n面坊=麵坊\n面塑=麵塑\n面店=麵店\n面摊=麵攤\n面杖=麵杖\n面条=麵條\n面汤=麵湯\n面浆=麵漿\n面灰=麵灰\n面点=麵點\n面皮=麵皮\n面碗=麵碗\n面票=麵票\n面筋=麵筋\n面粉=麵粉\n面糊=麵糊\n面缸=麵缸\n面肥=麵肥\n面茶=麵茶\n面酱=麵醬\n面霸=麵霸\n面食=麵食\n面饺=麵餃\n面饼=麵餅\n面馆=麵館\n鞣制=鞣製\n韦后=韋后\n韩制=韓製\n须发=鬚髮\n须子=鬚子\n须根=鬚根\n须毛=鬚毛\n须生=鬚生\n须眉=鬚眉\n须胡=鬚鬍\n须须=鬚鬚\n须髯=鬚髯\n须鲨=鬚鯊\n须鲸=鬚鯨\n顾借=顧藉\n颂系=頌繫\n预制=預製\n领台=領檯\n颊须=頰鬚\n额发=額髮\n风卷=風捲\n风后=風后\n风干=風乾\n风斗=風斗\n风采=風采\n飞升=飛昇\n飞征=飛征\n食面=食麵\n餐台=餐檯\n饭团=飯糰\n饼干=餅乾\n馆谷=館穀\n首只=首隻\n香干=香乾\n香斗=香斗\n香郁=香郁\n馥郁=馥郁\n马干=馬乾\n马表=馬錶\n骀借=駘藉\n高几=高几\n髡发=髡髮\n髭胡=髭鬍\n髭须=髭鬚\n髯胡=髯鬍\n髼松=髼鬆\n鬅松=鬅鬆\n鬈发=鬈髮\n鬒发=鬒髮\n鬓发=鬢髮\n魔表=魔錶\n鱼干=魚乾\n鱼松=魚鬆\n鲸须=鯨鬚\n鸡只=雞隻\n鸣钟=鳴鐘\n鹄发=鵠髮\n鹤发=鶴髮\n鹤吊=鶴弔\n黄历=黃曆\n黄发=黃髮\n黄钟=黃鐘\n黄须=黃鬚\n黑发=黑髮\n黑面=黑麵\n黑须=黑鬚\n齿发=齒髮\n龙卷=龍捲\n龙里=龍里\n龙须=龍鬚\n一别头=一彆頭\n一块面=一塊麵\n一天钟=一天鐘\n一粥面=一粥麵\n一锅面=一鍋麵\n七出戏=七齣戲\n三元里=三元里\n三出戏=三齣戲\n三统历=三統曆\n三鲜面=三鮮麵\n上课钟=上課鐘\n下城里=下城里\n下课钟=下課鐘\n不准他=不准他\n不准你=不准你\n不准动=不准動\n不准她=不准她\n不准它=不准它\n不准我=不准我\n不准没=不准沒\n不准谁=不准誰\n不准走=不准走\n不准问=不准問\n不干他=不干他\n不干你=不干你\n不干她=不干她\n不干它=不干它\n不干我=不干我\n不干胶=不乾膠\n不松下=不鬆下\n不气干=不氣干\n不讨采=不討采\n世纪钟=世紀鐘\n东仓里=東倉里\n东周钟=東周鐘\n东山里=東山里\n两出戏=兩齣戲\n两撇胡=兩撇鬍\n严云农=嚴云農\n中国制=中國製\n中型钟=中型鐘\n丰溪里=豐溪里\n为中台=為中颱\n乌冬面=烏冬麵\n乌干达=烏干達\n乌龙面=烏龍麵\n乐器钟=樂器鐘\n九出戏=九齣戲\n也舍下=也捨下\n乾象历=乾象曆\n二撇胡=二撇鬍\n于台烟=于臺煙\n于子千=于子千\n于家堡=于家堡\n于志宁=于志寧\n于正升=于正昇\n于素秋=于素秋\n于里察=于里察\n云吞面=雲吞麵\n云城区=云城區\n五出戏=五齣戲\n亦舍下=亦捨下\n人物志=人物誌\n什里店=什里店\n什锦面=什錦麵\n介系词=介係詞\n令狐冲=令狐沖\n伊府面=伊府麵\n伊里其=伊里其\n伊里奇=伊里奇\n伍采克=伍采克\n何小升=何小昇\n余三胜=余三勝\n余发扬=余發揚\n佛里特=佛里特\n佳荣里=佳榮里\n便吃干=便吃乾\n修胡刀=修鬍刀\n借寇兵=藉寇兵\n倪嗣冲=倪嗣沖\n儒略历=儒略曆\n党太尉=党太尉\n党怀英=党懷英\n党支书=党支書\n全斗焕=全斗煥\n八出戏=八齣戲\n八字胡=八字鬍\n公仔面=公仔麵\n公孙丑=公孫丑\n六出戏=六齣戲\n六须鲇=六鬚鯰\n六须鲶=六鬚鯰\n共和历=共和曆\n冈田准=岡田准\n写字台=寫字檯\n农民历=農民曆\n冲厕所=沖廁所\n冲淋浴=沖淋浴\n冲空机=沖空機\n准三后=准三后\n准保护=准保護\n准保释=准保釋\n准决斗=准決鬥\n准普尔=准普爾\n准考证=准考證\n凌云笔=淩雲筆\n凌蒙初=凌濛初\n几十周=幾十週\n几面上=几面上\n刀拨面=刀撥麵\n分半钟=分半鐘\n分多钟=分多鐘\n分子钟=分子鐘\n切仔面=切仔麵\n划一桨=划一槳\n划不来=划不來\n划到岸=划到岸\n划双人=划雙人\n划得来=划得來\n划过去=划過去\n划过来=划過來\n划龙舟=划龍舟\n刘志升=劉志昇\n利得汇=利得彙\n别口气=彆口氣\n制酸性=製酸性\n刻半钟=刻半鐘\n刻多钟=刻多鐘\n削筋面=削筋麵\n剪其发=剪其髮\n办公台=辦公檯\n加达里=加達里\n十出戏=十齣戲\n十分干=十分乾\n千层面=千層麵\n千锺粟=千鍾粟\n华严钟=華嚴鐘\n南京钟=南京鐘\n南宫适=南宮适\n占了卜=占了卜\n占星家=占星家\n占星术=占星術\n卡洛里=卡洛里\n卡耶里=卡耶里\n卢郁佳=盧郁佳\n卤味面=滷味麵\n卤肉面=滷肉麵\n卫星钟=衛星鐘\n卷一卷=捲一捲\n卷不起=捲不起\n卷尾猴=捲尾猴\n卷线器=捲線器\n卷腿裤=捲腿褲\n卷落叶=捲落葉\n卷衣袖=捲衣袖\n卷铺盖=捲鋪蓋\n压力表=壓力錶\n压面棍=壓麵棍\n原子钟=原子鐘\n双胜类=雙胜類\n发表欲=發表慾\n古书云=古書云\n古切里=古切里\n只占吉=只占吉\n只占算=只占算\n可干拭=可乾拭\n可干饮=可乾飲\n台湾台=臺灣台\n叶叶琹=葉叶琹\n叶子杰=葉子杰\n叶子烟=葉子菸\n叶恭弘=叶恭弘\n吃完面=吃完麵\n吃干了=吃乾了\n吃辣面=吃辣麵\n吃过面=吃過麵\n各类钟=各類鐘\n吊挂着=吊掛著\n同人志=同人誌\n后北街=后北街\n后发座=后髮座\n后安路=后安路\n后平路=后平路\n后座系=後座繫\n后海湾=后海灣\n后溪穴=後谿穴\n吞武里=吞武里\n吴子冲=吳子沖\n吴皓升=吳皓昇\n吴育升=吳育昇\n吴采璋=吳采璋\n吴里克=吳里克\n周期系=週期系\n周期表=週期表\n和平里=和平里\n咕咕钟=咕咕鐘\n咖喱面=咖喱麵\n咸认为=咸認為\n咽不了=嚥不了\n哲里木=哲里木\n喜欢表=喜歡錶\n喜欢钟=喜歡鐘\n喝倒采=喝倒采\n嗱喳面=嗱喳麵\n四出戏=四齣戲\n四分历=四分曆\n四面钟=四面鐘\n回形夹=迴形夾\n回盲瓣=迴盲瓣\n回纹针=迴紋針\n回递性=迴遞性\n图里河=圖里河\n土谷祠=土穀祠\n地一卷=地一捲\n坐如钟=坐如鐘\n坐标系=座標系\n埃及历=埃及曆\n埃里温=埃里溫\n埤塘里=埤塘里\n塑胶制=塑膠製\n塔什干=塔什干\n塔里木=塔里木\n塔里班=塔里班\n复元音=複元音\n复共轭=複共軛\n复分数=複分數\n复分析=複分析\n复分解=複分解\n复品牌=複品牌\n复基因=複基因\n复婚制=複婚制\n复字键=複字鍵\n复对数=複對數\n复平面=複平面\n复拍子=複拍子\n复殖目=複殖目\n复流形=複流形\n复相关=複相關\n复综语=複綜語\n复辅音=複輔音\n夏后氏=夏后氏\n夏里夫=夏里夫\n多少只=多少隻\n多层复=多層複\n夜光表=夜光錶\n大利面=大利麵\n大周后=大周后\n大型钟=大型鐘\n大折儿=大摺兒\n大排面=大排麵\n大明历=大明曆\n大本钟=大本鐘\n大笨钟=大笨鐘\n大统历=大統曆\n大肠面=大腸麵\n大衍历=大衍曆\n大麻里=大麻里\n天文钟=天文鐘\n太初历=太初曆\n太古里=太古里\n太阳升=太陽昇\n太麻里=太麻里\n头花发=頭花髮\n奇里安=奇里安\n奥里萨=奧里薩\n奴儿干=奴兒干\n姚升志=姚昇志\n姚采颖=姚采穎\n姜切片=薑切片\n姜文杰=姜文杰\n姜是老=薑是老\n姜老辣=薑老辣\n姜郁美=姜郁美\n姜麻园=薑麻園\n宁庄子=甯莊子\n宇宙志=宇宙誌\n宋干节=宋干節\n宗周钟=宗周鐘\n客制化=客製化\n宫里蓝=宮里藍\n对准表=對準錶\n对准钟=對準鐘\n对着干=對著幹\n封檐板=封簷板\n小便斗=小便斗\n小型钟=小型鐘\n尖管面=尖管麵\n尝起来=嚐起來\n就吃干=就吃乾\n尸陀林=尸陀林\n尽底下=儘底下\n尽落尾=儘落尾\n屯里镇=屯里鎮\n山仔后=山仔后\n山楂干=山楂乾\n山羊胡=山羊鬍\n山羊须=山羊鬚\n山里站=山里站\n峇里岛=峇里島\n左光斗=左光斗\n巴厘岛=巴厘島\n席志成=席誌成\n干一坛=乾一罈\n干一杯=乾一杯\n干一碗=乾一碗\n干两杯=乾兩杯\n干了杯=乾了杯\n干伸舌=乾伸舌\n干你娘=幹你孃\n干冒烟=乾冒煙\n干几手=乾幾手\n干几杯=乾幾杯\n干几碗=乾幾碗\n干凯文=干凱文\n干刻版=乾刻版\n干剥剥=乾剝剝\n干又热=乾又熱\n干回付=乾回付\n干坛子=乾罈子\n干堂婶=乾堂嬸\n干奴才=乾奴才\n干屎橛=乾屎橛\n干得很=乾得很\n干打垒=乾打壘\n干打雷=乾打雷\n干撂台=乾撂臺\n干撇下=乾撇下\n干数杯=乾數杯\n干村沙=乾村沙\n干此坛=乾此罈\n干此杯=乾此杯\n干毛巾=乾毛巾\n干灯盏=乾燈盞\n干生受=乾生受\n干生子=乾生子\n干生气=乾生氣\n干瞪眼=乾瞪眼\n干篾片=乾篾片\n干茨腊=乾茨臘\n干茶钱=乾茶錢\n干血浆=乾血漿\n干诺道=干諾道\n干过杯=乾過杯\n干过瘾=乾過癮\n干这杯=乾這杯\n干那杯=乾那杯\n干酵母=乾酵母\n干镇驿=乾鎮驛\n干闼婆=乾闥婆\n干阿奶=乾阿奶\n干霍乱=乾霍亂\n干驿镇=乾驛鎮\n平安里=平安里\n平康里=平康里\n并卷机=併捲機\n幸运胡=幸運鬍\n庄里镇=莊里鎮\n康采恩=康采恩\n弄面吃=弄麵吃\n弗里敦=弗里敦\n弗里曼=弗里曼\n张基郁=張基郁\n张志家=張誌家\n张斗辉=張斗輝\n弦乐团=絃樂團\n弯管面=彎管麵\n弹子台=彈子檯\n弹珠台=彈珠檯\n强棒面=強棒麵\n当一声=噹一聲\n形如斗=形如斗\n律历志=律曆志\n徐赞升=徐讚昇\n心相系=心相繫\n快吃干=快吃乾\n快松下=快鬆下\n快舍下=快捨下\n快速面=快速麵\n忽舍下=忽捨下\n悠游表=悠遊錶\n惠里香=惠里香\n愿而恭=愿而恭\n手一卷=手一捲\n手不松=手不鬆\n手工台=手工檯\n手工面=手工麵\n手术台=手術檯\n才松下=才鬆下\n打中伙=打中伙\n打卡钟=打卡鐘\n打簧表=打簧錶\n折进去=摺進去\n折进来=摺進來\n担仔面=擔仔麵\n担干纪=擔干紀\n担担面=擔擔麵\n拉揸面=拉揸麵\n拉涅里=拉涅里\n拉祖里=拉祖里\n拚命干=拚命幹\n拨鱼面=撥魚麵\n拿下表=拿下錶\n拿下钟=拿下鐘\n拿坡里=拿坡里\n指挥台=指揮台\n挑了只=挑了隻\n授时历=授時曆\n排骨面=排骨麵\n控制台=控制台\n控制杆=控制桿\n控制欲=控制慾\n提子干=提子乾\n提纳里=提納里\n搜藏家=蒐藏家\n搭干铺=搭乾鋪\n摩里支=摩里支\n操作台=操作檯\n操作钟=操作鐘\n操纵台=操縱檯\n支努干=支努干\n放蒙挣=放懞掙\n教学钟=教學鐘\n数字钟=數字鐘\n整出剧=整齣劇\n整出戏=整齣戲\n斗小马=斗小馬\n斗尾港=斗尾港\n斗星官=斗星官\n斗木獬=斗木獬\n斗沟子=斗溝子\n斗烟丝=斗菸絲\n斗蓬装=斗蓬裝\n斜管面=斜管麵\n斯迪里=斯迪里\n於夫罗=於夫羅\n施佳升=施佳昇\n无厘头=無厘頭\n无梁斗=無梁斗\n日本制=日本製\n时宪历=時憲曆\n星辰表=星辰錶\n显示表=顯示錶\n显示钟=顯示鐘\n曲秀才=麴秀才\n曲道士=麴道士\n曹子里=曹子里\n曹郁芬=曹郁芬\n月相表=月相錶\n服务台=服務檯\n望后石=望后石\n木里图=木里圖\n朱仑街=朱崙街\n朱郁信=朱郁信\n朴志胤=朴志胤\n机械表=機械錶\n机械钟=機械鐘\n李子干=李子乾\n李干龙=李乾龍\n李盟干=李盟乾\n李钟奭=李鐘奭\n李钟郁=李鍾郁\n李锺郁=李鍾郁\n杨文志=楊文誌\n杨采妮=楊采妮\n杰里森=傑里森\n杰里米=傑里米\n松一下=鬆一下\n松一些=鬆一些\n松下了=鬆下了\n松下来=鬆下來\n松不开=鬆不開\n松不松=鬆不鬆\n松不紧=鬆不緊\n松元音=鬆元音\n松出一=鬆出一\n松出口=鬆出口\n松得多=鬆得多\n松油管=鬆油管\n松油门=鬆油門\n板着脸=板著臉\n林干闵=林乾閔\n林芳郁=林芳郁\n林郁方=林郁方\n果子干=果子乾\n查询台=查詢檯\n柳升耀=柳昇耀\n标准杆=標準桿\n标里镇=標里鎮\n栉发工=櫛髮工\n桂仔云=桂仔云\n桂圆干=桂圓乾\n梁升卿=梁昇卿\n梁文冲=梁文沖\n梳妆台=梳妝檯\n梳芙厘=梳芙厘\n棒子面=棒子麵\n棱锥台=稜錐臺\n植物志=植物誌\n椰子干=椰子乾\n椰枣干=椰棗乾\n榴梿干=榴槤乾\n榴莲干=榴蓮乾\n橄榄干=橄欖乾\n橡子面=橡子麵\n武里省=武里省\n民政里=民政里\n民族志=民族誌\n水已干=水已乾\n水才干=水才乾\n水管面=水管麵\n水里乡=水里鄉\n江采苹=江采蘋\n汤下面=湯下麵\n沈吉线=瀋吉線\n沈山线=瀋山線\n沈馆录=瀋館錄\n沙里夫=沙里夫\n没折至=沒摺至\n没松下=沒鬆下\n没量斗=沒量斗\n河升镇=河昇鎮\n油泼面=油潑麵\n泛胜之=氾勝之\n波发藻=波髮藻\n波尔干=波爾干\n泳气钟=泳氣鐘\n泽里可=澤里可\n洋李干=洋李乾\n洗手台=洗手檯\n洗脸台=洗臉檯\n浆水面=漿水麵\n浪琴表=浪琴錶\n海马回=海馬迴\n海鲜面=海鮮麵\n涂善妮=涂善妮\n涂壮勋=涂壯勳\n涂天相=涂天相\n涂尔干=涂爾幹\n涂居贤=涂居賢\n涂序瑄=涂序瑄\n涂惠元=涂惠元\n涂惠源=涂惠源\n涂敏恒=涂敏恆\n涂文生=涂文生\n涂永辉=涂永輝\n涂泽民=涂澤民\n涂浆台=塗漿檯\n涂绍煃=涂紹煃\n涂美伦=涂美倫\n涂羽卿=涂羽卿\n涂谨申=涂謹申\n涂逢年=涂逢年\n涂醒哲=涂醒哲\n涂长望=涂長望\n涂鸿钦=涂鴻欽\n液晶表=液晶錶\n渍已干=漬已乾\n游志宏=游志宏\n满洲里=滿洲里\n潘威志=潘威誌\n潜水钟=潛水鐘\n火鸡面=火雞麵\n炒码面=炒碼麵\n炒鳝面=炒鱔麵\n点半钟=點半鐘\n点多钟=點多鐘\n炼金术=鍊金術\n烟管面=煙管麵\n烫个发=燙個髮\n烫完发=燙完髮\n烫次发=燙次髮\n焖肉面=燜肉麵\n煤气表=煤氣錶\n爱彼表=愛彼錶\n牛柳面=牛柳麵\n牛筋面=牛筋麵\n牛肉面=牛肉麵\n牛腩面=牛腩麵\n牵一发=牽一髮\n犹太历=猶太曆\n犹如表=猶如錶\n犹如钟=猶如鐘\n狄志杰=狄志杰\n猪肉面=豬肉麵\n猪肝面=豬肝麵\n猪脚面=豬腳麵\n猪舌面=豬舌麵\n猫耳面=貓耳麵\n玉米须=玉米鬚\n玉面狸=玉面貍\n王侯后=王侯后\n王子面=王子麵\n王干发=王乾發\n理个发=理個髮\n理完发=理完髮\n理次发=理次髮\n瑞士卷=瑞士捲\n瓦拉干=瓦拉干\n甜水面=甜水麵\n生力面=生力麵\n生物钟=生物鐘\n生田斗=生田斗\n甯采臣=甯采臣\n电子表=電子錶\n电子钟=電子鐘\n电胡刀=電鬍刀\n电脑台=電腦檯\n电须刀=電鬚刀\n男用表=男用錶\n番茄面=番茄麵\n白云岩=白雲岩\n白洋淀=白洋淀\n白粉面=白粉麵\n白里安=白里安\n百叶卷=百葉捲\n百花历=百花曆\n皇极历=皇極曆\n看下表=看下錶\n看下钟=看下鐘\n瞅下表=瞅下錶\n瞅下钟=瞅下鐘\n矩里迦=矩里迦\n石英表=石英錶\n石英钟=石英鐘\n石钟乳=石鐘乳\n砂锅面=砂鍋麵\n砻谷机=礱穀機\n祖冲之=祖沖之\n神曲茶=神麴茶\n福建面=福建麵\n秋不干=秋不乾\n秋筱宫=秋篠宮\n科学面=科學麵\n笔管面=筆管麵\n第七出=第七齣\n第三出=第三齣\n第九出=第九齣\n第二出=第二齣\n第五出=第五齣\n第八出=第八齣\n第六出=第六齣\n第十出=第十齣\n第四出=第四齣\n管道升=管道昇\n粗管面=粗管麵\n糯米团=糯米糰\n系一片=係一片\n系一番=係一番\n系一种=係一種\n系一线=繫一線\n系丝带=繫絲帶\n系头巾=繫頭巾\n系捻儿=繫捻兒\n系船桩=繫船樁\n系裤子=繫褲子\n系铃人=繫鈴人\n系鞋带=繫鞋帶\n索里士=索里士\n红叶杯=紅葉盃\n纪里谷=紀里谷\n细如发=細如髮\n终端台=終端檯\n结扎术=結紮術\n络腮胡=絡腮鬍\n绝缘台=絕緣檯\n羊肉面=羊肉麵\n羊须疮=羊鬚瘡\n美国制=美國製\n翁干晃=翁乾晃\n翁郁容=翁郁容\n老爷钟=老爺鐘\n肉丝面=肉絲麵\n肉羹面=肉羹麵\n肠系膜=腸繫膜\n肥肠面=肥腸麵\n背出去=揹出去\n胡椒面=胡椒麵\n胡碴子=鬍碴子\n脆谷乐=脆穀樂\n脱谷机=脫穀機\n腰一卷=腰一捲\n腰花面=腰花麵\n腰间系=腰間繫\n臂一卷=臂一捲\n臊子面=臊子麵\n自动表=自動錶\n自干五=自乾五\n自然卷=自然捲\n舌一卷=舌一捲\n舍下他=捨下他\n舍下你=捨下你\n舍下她=捨下她\n舍下我=捨下我\n舍不得=捨不得\n航海历=航海曆\n艾瑞里=艾瑞里\n艾里森=艾里森\n艾里西=艾里西\n芝柏表=芝柏錶\n花发老=花髮老\n花椒面=花椒麵\n花里活=花里活\n苦瓜干=苦瓜乾\n范各庄=范各莊\n范志毅=范志毅\n范植谷=范植谷\n茶已干=茶已乾\n草莓干=草莓乾\n荔枝干=荔枝乾\n荞麦面=蕎麥麵\n荡漾出=盪漾出\n药面儿=藥麵兒\n荷里活=荷里活\n莫干山=莫干山\n莱里达=萊里達\n菠菜面=菠菜麵\n菠萝干=菠蘿乾\n萨列里=薩列里\n落腮胡=落腮鬍\n葛里芬=葛里芬\n葡萄干=葡萄乾\n董里府=董里府\n葱姜蒜=蔥薑蒜\n蒙松雨=濛鬆雨\n蓝采和=藍采和\n薛松干=薛松乾\n虾仁面=蝦仁麵\n虾球面=蝦球麵\n螺旋面=螺旋麵\n血已干=血已乾\n血才干=血才乾\n行事历=行事曆\n行李卷=行李捲\n衣斗木=衣斗木\n表演欲=表演慾\n表蒙子=錶蒙子\n袖一卷=袖一捲\n裤带面=褲帶麵\n裴里诺=裴里諾\n西周钟=西周鐘\n西斗铺=西斗鋪\n要干了=要乾了\n詹志维=詹誌維\n警世钟=警世鐘\n警寤钟=警寤鐘\n警报钟=警報鐘\n警示钟=警示鐘\n计时表=計時錶\n认制修=認製修\n试验台=試驗檯\n说东斗=說東斗\n说西斗=說西斗\n谷氨酸=穀氨酸\n谷神星=穀神星\n象征着=象徵著\n赵坤郁=趙坤郁\n赶面棍=趕麵棍\n跑台子=跑檯子\n跳只舞=跳隻舞\n车仔面=車仔麵\n转速表=轉速錶\n辛辣面=辛辣麵\n辛里希=辛里希\n辣椒面=辣椒麵\n辽应历=遼應曆\n过水面=過水麵\n迈科里=邁科里\n这出剧=這齣劇\n通心面=通心麵\n遗传钟=遺傳鐘\n那出剧=那齣劇\n邱富郁=邱富郁\n邱郁婷=邱郁婷\n邵廷采=邵廷采\n郁多罗=郁多羅\n郁离子=郁離子\n郁达夫=郁達夫\n郑凯云=鄭凱云\n郑家钟=鄭家鐘\n郑易里=鄭易里\n郭台成=郭台成\n郭台铭=郭台銘\n郭子干=郭子乾\n郭采洁=郭采潔\n都舍下=都捨下\n配膳台=配膳檯\n酒已干=酒已乾\n酒干了=酒乾了\n酒干尽=酒乾盡\n酒干掉=酒乾掉\n酸辣面=酸辣麵\n采风录=采風錄\n里克特=里克特\n里包恩=里包恩\n里士满=里士滿\n里奇蒙=里奇蒙\n里契蒙=里契蒙\n里木店=里木店\n里漏社=里漏社\n里维拉=里維拉\n里贝利=里貝利\n里贾纳=里賈納\n里邻长=里鄰長\n重罗面=重羅麵\n金升圭=金昇圭\n金属制=金屬製\n金桔干=金桔乾\n金里奇=金里奇\n钟乳洞=鐘乳洞\n钟乳石=鐘乳石\n钟发音=鐘發音\n钟左右=鐘左右\n钟楚红=鐘楚紅\n钟珮瑄=鐘珮瑄\n钟福松=鐘福松\n铁板面=鐵板麵\n铜斗儿=銅斗兒\n银丝卷=銀絲捲\n银丝面=銀絲麵\n锅烧面=鍋燒麵\n锺重发=鍾重發\n镇荣里=鎮榮里\n长干巷=長干巷\n长干曲=長干曲\n长干里=長干里\n闵采尔=閔采爾\n阳春面=陽春麵\n陈汉升=陳漢昇\n陈瀛钟=陳瀛鐘\n陈郁秀=陳郁秀\n雄斗斗=雄斗斗\n面坯儿=麵坯兒\n面子药=麵子藥\n面房街=麵房街\n面房里=麵房里\n面疙瘩=麵疙瘩\n面码儿=麵碼兒\n韩升洙=韓昇洙\n韩国制=韓國製\n韩复矩=韓復榘\n韶山冲=韶山沖\n顺朱儿=順硃兒\n顺钟向=順鐘向\n须后水=鬚後水\n风土志=風土誌\n风物志=風物誌\n飞行钟=飛行鐘\n饭后钟=飯後鐘\n馄饨面=餛飩麵\n香蕉干=香蕉乾\n马里克=馬里克\n马里奇=馬里奇\n高政升=高政昇\n高清愿=高清愿\n高良姜=高良薑\n高郁净=高郁淨\n魏郁奇=魏郁奇\n鲁肉面=魯肉麵\n鲜谷王=鮮穀王\n鳝鱼面=鱔魚麵\n鸡丝面=雞絲麵\n鸡腿面=雞腿麵\n鸡蛋面=雞蛋麵\n麦科里=麥科里\n麻辣面=麻辣麵\n黄旭升=黃旭昇\n黄珮筑=黃珮筑\n黄郁涵=黃郁涵\n黄郁茹=黃郁茹\n黄钰筑=黃鈺筑\n黄鱼面=黃魚麵\n黑亮发=黑亮髮\n鼠曲草=鼠麴草\n龙应台=龍應台\n龙虾面=龍蝦麵\n乾隆=乾隆\n乾坤=乾坤\n干隆=乾隆\n着作=著作\n着名=著名";
+
+function pairMap(s){
+  const m = new Map();
+  for (let i = 0; i + 1 < s.length; i += 2) m.set(s[i], s[i + 1]);
+  return m;
+}
+const S2T_MAP = pairMap(S2T_CHARS);
+const T2S_MAP = pairMap(T2S_CHARS);
+const S2T_WORDS = new Map();
+const T2S_WORDS = new Map();
+(function(){
+  const lines = WORDS.split('\n');
+  for (let i = 0; i < lines.length; i++){
+    const p = lines[i].indexOf('=');
+    if (p <= 0) continue;
+    const a = lines[i].slice(0, p), b = lines[i].slice(p + 1);
+    if (!a || !b) continue;
+    S2T_WORDS.set(a, b);
+    T2S_WORDS.set(b, a);
+  }
+})();
+const S2T_HEAD = new Set(Array.from(S2T_WORDS.keys()).map(k => k.charAt(0)));
+const T2S_HEAD = new Set(Array.from(T2S_WORDS.keys()).map(k => k.charAt(0)));
+const WORD_MAX = 3;
+
+/* dir: 's2t' 繁化 | 't2s' 简化 */
+function convScript(text, dir){
+  if (!text) return text;
+  const W = dir === 's2t' ? S2T_WORDS : T2S_WORDS;
+  const H = dir === 's2t' ? S2T_HEAD : T2S_HEAD;
+  const C = dir === 's2t' ? S2T_MAP : T2S_MAP;
+  let out = '';
+  for (let i = 0; i < text.length; i++){
+    const ch = text.charAt(i);
+    if (H.has(ch)){
+      let hit = false;
+      for (let L = WORD_MAX; L >= 2; L--){
+        if (i + L > text.length) continue;
+        const v = W.get(text.substr(i, L));
+        if (v !== undefined){ out += v; i += L - 1; hit = true; break; }
+      }
+      if (hit) continue;
+    }
+    const m = C.get(ch);
+    out += (m === undefined ? ch : m);
+  }
+  return out;
+}
+function dispText(s){
+  if (!s || state.script === 'orig') return s;
+  return convScript(s, state.script === 'trad' ? 's2t' : 't2s');
+}
+
+/* ============================================================
+   1. IndexedDB
+   ============================================================ */
+let _dbp = null;
+function openDB(){
+  if (_dbp) return _dbp;
+  _dbp = new Promise((res, rej) => {
+    const rq = indexedDB.open('yiyue-reader', 1);
+    rq.onupgradeneeded = () => {
+      const db = rq.result;
+      if (!db.objectStoreNames.contains('books')) db.createObjectStore('books', { keyPath: 'id' });
+    };
+    rq.onsuccess = () => res(rq.result);
+    rq.onerror = () => rej(rq.error);
+  });
+  return _dbp;
+}
+function tx(mode, fn){
+  return openDB().then(db => new Promise((res, rej) => {
+    const t = db.transaction('books', mode);
+    let rq;
+    try { rq = fn(t.objectStore('books')); } catch(e){ rej(e); return; }
+    t.oncomplete = () => { try { res(rq.result); } catch(e){ res(undefined); } };
+    t.onerror = () => rej(t.error || new Error('数据库读写失败'));
+    t.onabort = () => rej(t.error || new Error('数据库事务中止'));
+  }));
+}
+const rawAll = () => tx('readonly', st => st.getAll());
+const rawGet = id => tx('readonly', st => st.get(id));
+const rawPut = b => tx('readwrite', st => st.put(b));
+const rawDel = id => tx('readwrite', st => st.delete(id));
+
+/* 降级存储：某些环境（隐私模式 / 沙箱 iframe）会禁用 IndexedDB */
+const MEM = new Map();
+let idbOff = false;
+function goMemory(){
+  if (!idbOff){
+    idbOff = true;
+    setTimeout(() => toast('当前环境禁用了本地数据库，导入的书刷新后会丢失', 4200), 600);
+  }
+}
+async function dbAll(){ if (idbOff) return Array.from(MEM.values()); try { return await rawAll(); } catch(e){ goMemory(); return Array.from(MEM.values()); } }
+async function dbGet(id){ if (idbOff) return MEM.get(id); try { return await rawGet(id); } catch(e){ goMemory(); return MEM.get(id); } }
+async function dbPut(b){ MEM.set(b.id, b); if (idbOff) return; try { await rawPut(b); } catch(e){ goMemory(); } }
+async function dbDel(id){ MEM.delete(id); if (idbOff) return; try { await rawDel(id); } catch(e){ goMemory(); } }
+
+/* ============================================================
+   2. 编码识别
+   ============================================================ */
+function decodeText(buf){
+  const u8 = new Uint8Array(buf);
+  if (u8.length > 2 && u8[0] === 0xEF && u8[1] === 0xBB && u8[2] === 0xBF)
+    return new TextDecoder('utf-8').decode(u8.subarray(3));
+  if (u8.length > 1 && u8[0] === 0xFF && u8[1] === 0xFE)
+    return new TextDecoder('utf-16le').decode(u8.subarray(2));
+  if (u8.length > 1 && u8[0] === 0xFE && u8[1] === 0xFF)
+    return new TextDecoder('utf-16be').decode(u8.subarray(2));
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(u8); } catch(e){}
+  try { return new TextDecoder('gb18030').decode(u8); } catch(e){}
+  try { return new TextDecoder('big5').decode(u8); } catch(e){}
+  return new TextDecoder('utf-8').decode(u8);
+}
+
+/* ============================================================
+   3. ZIP 解析（docx / epub）
+   ============================================================ */
+async function unzip(buffer){
+  const u8 = new Uint8Array(buffer);
+  const dv = new DataView(buffer);
+  let eocd = -1;
+  const lim = Math.max(0, u8.length - 66000);
+  for (let i = u8.length - 22; i >= lim; i--){
+    if (dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('不是有效的 ZIP 容器文件');
+  const count = dv.getUint16(eocd + 10, true);
+  let off = dv.getUint32(eocd + 16, true);
+  const files = new Map();
+  for (let i = 0; i < count; i++){
+    if (off + 46 > u8.length || dv.getUint32(off, true) !== 0x02014b50) break;
+    const method    = dv.getUint16(off + 10, true);
+    const compSize  = dv.getUint32(off + 20, true);
+    const nameLen   = dv.getUint16(off + 28, true);
+    const extraLen  = dv.getUint16(off + 30, true);
+    const cmtLen    = dv.getUint16(off + 32, true);
+    const localOff  = dv.getUint32(off + 42, true);
+    const name = new TextDecoder('utf-8').decode(u8.subarray(off + 46, off + 46 + nameLen));
+    off += 46 + nameLen + extraLen + cmtLen;
+    if (localOff + 30 > u8.length) continue;
+    const lNameLen  = dv.getUint16(localOff + 26, true);
+    const lExtraLen = dv.getUint16(localOff + 28, true);
+    const start = localOff + 30 + lNameLen + lExtraLen;
+    files.set(name, { method, start, compSize });
+  }
+  return { u8, files };
+}
+async function entryBytes(zip, name){
+  const e = zip.files.get(name);
+  if (!e) return null;
+  const raw = zip.u8.subarray(e.start, e.start + e.compSize);
+  if (e.method === 0) return raw;
+  if (typeof DecompressionStream === 'undefined')
+    throw new Error('当前浏览器不支持解压，请改用 Chrome / Edge / Safari 新版');
+  const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function entryText(zip, name){
+  const b = await entryBytes(zip, name);
+  return b ? new TextDecoder('utf-8').decode(b) : null;
+}
+
+const MIME = { '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.gif':'image/gif',
+  '.webp':'image/webp', '.svg':'image/svg+xml', '.bmp':'image/bmp' };
+function mimeOf(path){ const m = /(\.[a-z0-9]+)$/i.exec(path); return (m && MIME[m[1].toLowerCase()]) || 'image/png'; }
+function bytesToDataURL(bytes, mime){
+  let bin = '';
+  const CH = 0x8000;
+  for (let i = 0; i < bytes.length; i += CH)
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+  return 'data:' + mime + ';base64,' + btoa(bin);
+}
+function dirname(p){ const i = p.lastIndexOf('/'); return i < 0 ? '' : p.slice(0, i); }
+function resolvePath(base, rel){
+  if (/^(https?:|data:)/i.test(rel)) return rel;
+  const stack = base ? base.split('/') : [];
+  rel.split('/').forEach(seg => {
+    if (seg === '..') stack.pop();
+    else if (seg !== '.' && seg !== '') stack.push(seg);
+  });
+  return stack.join('/');
+}
+
+/* ============================================================
+   4. 通用：HTML 规范化 + 目录提取
+   ============================================================ */
+function normalizeDoc(html){
+  const doc = new DOMParser().parseFromString('<div id="__root">' + html + '</div>', 'text/html');
+  const root = doc.getElementById('__root');
+  const toc = []; let n = 0;
+  root.querySelectorAll('h1,h2,h3,h4').forEach(h => {
+    const t = (h.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!t){ h.remove(); return; }
+    if (t.length > 60) return;
+    const id = '__h' + (n++);
+    h.id = id;
+    toc.push({ id, title: t, level: clamp(+h.tagName.charAt(1) - 1, 1, 3) });
+  });
+  return { html: root.innerHTML, toc };
+}
+
+/* ============================================================
+   5. Markdown → HTML
+   ============================================================ */
+function mdInline(text){
+  const codes = [];
+  text = String(text).replace(/`([^`]+)`/g, (m, c) => { codes.push(c); return '\u0001' + (codes.length - 1) + '\u0001'; });
+  text = esc(text);
+  text = text.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g,
+    (m, a, u) => '<img src="' + u + '" alt="' + a + '">');
+  text = text.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g,
+    (m, a, u) => '<a href="' + u + '" target="_blank" rel="noopener noreferrer">' + a + '</a>');
+  text = text.replace(/\*\*\*([^*]+)\*\*\*/g, '<strong><em>$1</em></strong>');
+  text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  text = text.replace(/__([^_]+)__/g, '<strong>$1</strong>');
+  text = text.replace(/(^|[^*\w])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+  text = text.replace(/(^|[^_\w])_([^_\n]+)_/g, '$1<em>$2</em>');
+  text = text.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+  text = text.replace(/\u0001(\d+)\u0001/g, (m, i) => '<code>' + esc(codes[+i]) + '</code>');
+  return text;
+}
+function mdToHtml(src){
+  const lines = String(src).replace(/\r\n?/g, '\n').split('\n');
+  const out = [];
+  let i = 0;
+  const isBlank = l => /^\s*$/.test(l);
+
+  while (i < lines.length){
+    let line = lines[i];
+
+    // 围栏代码
+    let m = /^\s*(```|~~~)\s*([\w+#-]*)\s*$/.exec(line);
+    if (m){
+      const fence = m[1], lang = m[2];
+      const buf = []; i++;
+      while (i < lines.length && !new RegExp('^\\s*' + fence + '\\s*$').test(lines[i])) buf.push(lines[i++]);
+      i++;
+      out.push('<pre><code' + (lang ? ' class="lang-' + esc(lang) + '"' : '') + '>' + esc(buf.join('\n')) + '</code></pre>');
+      continue;
+    }
+    // 标题
+    m = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line);
+    if (m){
+      const lv = m[1].length;
+      out.push('<h' + lv + '>' + mdInline(m[2]) + '</h' + lv + '>');
+      i++; continue;
+    }
+    // 分隔线
+    if (/^\s{0,3}([-*_])\s*(\1\s*){2,}$/.test(line)){ out.push('<hr>'); i++; continue; }
+    // 表格
+    if (/\|/.test(line) && i + 1 < lines.length && /^\s*\|?[\s:-]*-[\s:|-]*\|?\s*$/.test(lines[i+1]) && /-/.test(lines[i+1])){
+      const head = splitRow(line);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && /\|/.test(lines[i]) && !isBlank(lines[i])) rows.push(splitRow(lines[i++]));
+      let t = '<div class="tblwrap"><table><thead><tr>' + head.map(h => '<th>' + mdInline(h) + '</th>').join('') + '</tr></thead><tbody>';
+      rows.forEach(r => { t += '<tr>' + r.map(c => '<td>' + mdInline(c) + '</td>').join('') + '</tr>'; });
+      out.push(t + '</tbody></table></div>');
+      continue;
+    }
+    // 引用
+    if (/^\s{0,3}>/.test(line)){
+      const buf = [];
+      while (i < lines.length && (/^\s{0,3}>/.test(lines[i]) || (buf.length && !isBlank(lines[i]) && !/^\s{0,3}(#{1,6}\s|```)/.test(lines[i]))))
+        buf.push(lines[i++].replace(/^\s{0,3}>\s?/, ''));
+      out.push('<blockquote>' + mdToHtml(buf.join('\n')) + '</blockquote>');
+      continue;
+    }
+    // 列表
+    if (/^\s{0,3}([-*+]|\d{1,3}[.)])\s+/.test(line)){
+      const ordered = /^\s{0,3}\d{1,3}[.)]\s+/.test(line);
+      const items = [];
+      while (i < lines.length){
+        const lm = /^(\s*)([-*+]|\d{1,3}[.)])\s+(.*)$/.exec(lines[i]);
+        if (lm){ items.push(lm[3]); i++; continue; }
+        if (isBlank(lines[i])) break;
+        if (/^\s{0,3}(#{1,6}\s|```|>|\|)/.test(lines[i])) break;
+        if (items.length) items[items.length - 1] += ' ' + lines[i].trim();
+        i++;
+      }
+      const tag = ordered ? 'ol' : 'ul';
+      out.push('<' + tag + '>' + items.map(t => '<li>' + mdInline(t) + '</li>').join('') + '</' + tag + '>');
+      continue;
+    }
+    // 段落
+    if (!isBlank(line)){
+      const buf = [];
+      while (i < lines.length && !isBlank(lines[i]) &&
+             !/^\s{0,3}(#{1,6}\s|```|~~~|>|[-*+]\s|\d{1,3}[.)]\s)/.test(lines[i]) &&
+             !/^\s{0,3}([-*_])\s*(\1\s*){2,}$/.test(lines[i]))
+        buf.push(lines[i++]);
+      if (buf.length) out.push('<p>' + mdInline(buf.join('\n')).replace(/\n/g, '<br>') + '</p>');
+      else i++;
+      continue;
+    }
+    i++;
+  }
+  return out.join('\n');
+}
+function splitRow(line){
+  return line.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').map(s => s.trim());
+}
+
+/* ============================================================
+   6. 纯文本 → HTML（含章节识别）
+   ============================================================ */
+const CHAP_RE = /^[\s\u3000]{0,6}((?:第[\d零一二三四五六七八九十百千万两]{1,10}[章节回卷集部篇][^\n]{0,40}|Chapter\s+\d{1,4}[^\n]{0,40}|CHAPTER\s+\d{1,4}[^\n]{0,40}|序章[^\n]{0,30}|楔子[^\n]{0,30}|引子[^\n]{0,30}|尾声[^\n]{0,30}|后记[^\n]{0,30}|番外[^\n]{0,40}|作品相关[^\n]{0,30}))[\s\u3000]*$/;
+function looksCJK(ch){ return /[\u4e00-\u9fa5\u3000-\u303f]/.test(ch || ''); }
+
+function textToHtml(text){
+  const lines = String(text).replace(/\r\n?/g, '\n').split('\n');
+  const out = []; const toc = [];
+  let ci = -1;
+
+  for (let k = 0; k < lines.length; k++){
+    const raw = lines[k];
+    const t = raw.trim();
+    if (!t) continue;
+    if (t.length <= 52 && CHAP_RE.test(t)){
+      ci++;
+      const id = '__c' + ci;
+      toc.push({ id, title: t, level: 1 });
+      out.push('<h2 class="chap" id="' + id + '">' + esc(t) + '</h2>');
+      continue;
+    }
+    // 合并硬换行：上一行没以句末标点结尾则拼接
+    let para = t;
+    while (!/[。！？…；”』」)）\.!"'\?!:：]$/.test(para) && k + 1 < lines.length){
+      const nx = lines[k + 1].trim();
+      if (!nx || (nx.length <= 52 && CHAP_RE.test(nx))) break;
+      if (para.length > 260) break;
+      k++;
+      const needSpace = !looksCJK(para.slice(-1)) && !looksCJK(nx.charAt(0));
+      para += (needSpace ? ' ' : '') + nx;
+    }
+    out.push('<p>' + esc(para) + '</p>');
+  }
+  if (!toc.length){
+    // 无章节标记时按长度粗略分段建立目录（每约 3000 字）
+    out.length = out.length; // noop
+  }
+  return { html: out.join('\n'), toc };
+}
+
+/* ============================================================
+   7. DOCX → HTML
+   ============================================================ */
+const ln = n => (n.localName || (n.nodeName || '').split(':').pop() || '');
+const kidsOf = (n, name) => Array.prototype.filter.call(n.childNodes, c => c.nodeType === 1 && ln(c) === name);
+const kidOf = (n, name) => kidsOf(n, name)[0];
+function findDeep(node, name){
+  const all = node.getElementsByTagName('*');
+  for (let i = 0; i < all.length; i++) if (ln(all[i]) === name) return all[i];
+  return null;
+}
+function findAllDeep(node, name){
+  const out = []; const all = node.getElementsByTagName('*');
+  for (let i = 0; i < all.length; i++) if (ln(all[i]) === name) out.push(all[i]);
+  return out;
+}
+
+async function parseDocx(buffer){
+  const zip = await unzip(buffer);
+  const docXml = await entryText(zip, 'word/document.xml');
+  if (!docXml) throw new Error('DOCX 结构异常：缺少 word/document.xml');
+
+  // 关系表（用于图片）
+  const rels = new Map();
+  const relXml = await entryText(zip, 'word/_rels/document.xml.rels');
+  if (relXml){
+    const rd = new DOMParser().parseFromString(relXml, 'application/xml');
+    Array.prototype.forEach.call(rd.getElementsByTagName('*'), r => {
+      if (ln(r) === 'Relationship'){
+        const id = r.getAttribute('Id');
+        const tg = r.getAttribute('Target') || '';
+        if (id) rels.set(id, resolvePath('word', tg.replace(/^\/+/, '')));
+      }
+    });
+  }
+
+  const doc = new DOMParser().parseFromString(docXml, 'application/xml');
+  const body = doc.getElementsByTagName('*');
+  let bodyEl = null;
+  for (let i = 0; i < body.length; i++) if (ln(body[i]) === 'body'){ bodyEl = body[i]; break; }
+  if (!bodyEl) throw new Error('DOCX 结构异常：缺少 body');
+
+  // 预载图片
+  const imgCache = new Map();
+  const blips = findAllDeep(bodyEl, 'blip');
+  for (const b of blips){
+    const rid = b.getAttribute('r:embed') || b.getAttribute('embed');
+    if (!rid || imgCache.has(rid)) continue;
+    const p = rels.get(rid);
+    if (!p) continue;
+    try {
+      const bytes = await entryBytes(zip, p);
+      if (bytes) imgCache.set(rid, bytesToDataURL(bytes, mimeOf(p)));
+    } catch(e){}
+  }
+
+  const ctx = { imgCache, rels };
+  const out = [];
+
+  function styleLevel(pPr){
+    if (!pPr) return 0;
+    const st = kidOf(pPr, 'pStyle');
+    if (st){
+      const v = (st.getAttribute('w:val') || '').toLowerCase().replace(/\s+/g, '');
+      let m = /^(?:heading|标题)([1-6])$/.exec(v);
+      if (m) return +m[1];
+      m = /^([1-6])$/.exec(v);
+      if (m) return +m[1];
+    }
+    const ol = kidOf(pPr, 'outlineLvl');
+    if (ol){
+      const v = parseInt(ol.getAttribute('w:val') || '9', 10);
+      if (v >= 0 && v < 6) return v + 1;
+    }
+    return 0;
+  }
+
+  function renderRun(r){
+    let text = '', img = '';
+    for (const c of r.childNodes){
+      if (c.nodeType !== 1) continue;
+      const n = ln(c);
+      if (n === 't') text += esc(c.textContent);
+      else if (n === 'br') text += '<br>';
+      else if (n === 'tab') text += '\u3000\u3000';
+      else if (n === 'drawing' || n === 'pict' || n === 'object'){
+        const blip = findDeep(c, 'blip');
+        if (blip){
+          const rid = blip.getAttribute('r:embed') || blip.getAttribute('embed');
+          const url = rid && ctx.imgCache.get(rid);
+          if (url) img += '<img src="' + url + '" alt="">';
+        }
+      }
+    }
+    if (!text && !img) return '';
+    const rPr = kidOf(r, 'rPr');
+    let pre = '', post = '';
+    if (rPr){
+      const on = el => el && !/^(0|false)$/.test(el.getAttribute('w:val') || '');
+      if (on(kidOf(rPr, 'b'))){ pre += '<strong>'; post = '</strong>' + post; }
+      if (on(kidOf(rPr, 'i'))){ pre += '<em>'; post = '</em>' + post; }
+      if (on(kidOf(rPr, 'strike'))){ pre += '<s>'; post = '</s>' + post; }
+      if (on(kidOf(rPr, 'u'))){ pre += '<u>'; post = '</u>' + post; }
+    }
+    return img + (text ? pre + text + post : '');
+  }
+
+  function renderInline(node){
+    let html = '';
+    for (const c of node.childNodes){
+      if (c.nodeType !== 1) continue;
+      const n = ln(c);
+      if (n === 'r') html += renderRun(c);
+      else if (n === 'hyperlink' || n === 'ins' || n === 'smartTag' ||
+               n === 'sdt' || n === 'sdtContent' || n === 'fldSimple') html += renderInline(c);
+    }
+    return html;
+  }
+
+  function renderPara(p){
+    const pPr = kidOf(p, 'pPr');
+    const lv = styleLevel(pPr);
+    const inner = renderInline(p);
+    if (!inner && !lv) return '';
+    if (lv && inner){
+      const tag = 'h' + clamp(lv, 1, 6);
+      return '<' + tag + '>' + inner + '</' + tag + '>';
+    }
+    // 列表
+    if (pPr && kidOf(pPr, 'numPr')){
+      return '<p style="padding-left:1.2em">· ' + (inner || '') + '</p>';
+    }
+    if (!inner) return '';
+    return '<p>' + inner + '</p>';
+  }
+
+  function renderTable(tbl){
+    let html = '<div class="tblwrap"><table>';
+    const rows = kidsOf(tbl, 'tr');
+    rows.forEach((tr, ri) => {
+      html += '<tr>';
+      kidsOf(tr, 'tc').forEach(tc => {
+        let cell = '';
+        const ps = kidsOf(tc, 'p');
+        ps.forEach(p => { const h = renderInline(p); if (h) cell += h + '<br>'; });
+        cell = cell.replace(/<br>$/, '');
+        const tag = ri === 0 ? 'th' : 'td';
+        html += '<' + tag + '>' + (cell || '&nbsp;') + '</' + tag + '>';
+      });
+      html += '</tr>';
+    });
+    return html + '</table></div>';
+  }
+
+  function walk(node){
+    for (const c of node.childNodes){
+      if (c.nodeType !== 1) continue;
+      const n = ln(c);
+      if (n === 'p') out.push(renderPara(c));
+      else if (n === 'tbl') out.push(renderTable(c));
+      else if (n === 'sdt' || n === 'sdtContent' || n === 'body') walk(c);
+      else if (n === 'sectPr') continue;
+    }
+  }
+  walk(bodyEl);
+
+  // 标题
+  let title = '';
+  const core = await entryText(zip, 'docProps/core.xml');
+  if (core){
+    const cd = new DOMParser().parseFromString(core, 'application/xml');
+    const t = cd.getElementsByTagName('*');
+    for (let i = 0; i < t.length; i++) if (ln(t[i]) === 'title' && t[i].textContent.trim()){ title = t[i].textContent.trim(); break; }
+  }
+  return { html: out.join('\n'), title };
+}
+
+/* ============================================================
+   8. EPUB → HTML
+   ============================================================ */
+async function parseEpub(buffer){
+  const zip = await unzip(buffer);
+  const contXml = await entryText(zip, 'META-INF/container.xml');
+  if (!contXml) throw new Error('EPUB 结构异常：缺少 container.xml');
+  const cd = new DOMParser().parseFromString(contXml, 'application/xml');
+  let opfPath = '';
+  const all = cd.getElementsByTagName('*');
+  for (let i = 0; i < all.length; i++) if (ln(all[i]) === 'rootfile'){ opfPath = all[i].getAttribute('full-path') || ''; break; }
+  if (!opfPath) throw new Error('EPUB 结构异常：找不到 OPF');
+  const opfXml = await entryText(zip, opfPath);
+  const od = new DOMParser().parseFromString(opfXml, 'application/xml');
+  const base = dirname(opfPath);
+
+  const manifest = new Map();
+  const items = od.getElementsByTagName('*');
+  let bookTitle = '';
+  for (let i = 0; i < items.length; i++){
+    const n = ln(items[i]);
+    if (n === 'item'){
+      const id = items[i].getAttribute('id');
+      const href = items[i].getAttribute('href') || '';
+      manifest.set(id, {
+        path: resolvePath(base, decodeURIComponent(href)),
+        type: items[i].getAttribute('media-type') || '',
+        props: items[i].getAttribute('properties') || ''
+      });
+    } else if (n === 'title' && !bookTitle && items[i].textContent.trim()){
+      bookTitle = items[i].textContent.trim();
+    }
+  }
+  const spine = [];
+  for (let i = 0; i < items.length; i++){
+    if (ln(items[i]) === 'itemref'){
+      const m = manifest.get(items[i].getAttribute('idref'));
+      if (m && /xhtml|html|xml/.test(m.type)) spine.push(m);
+    }
+  }
+  if (!spine.length) throw new Error('EPUB 结构异常：spine 为空');
+
+  const out = [];
+  let chapIdx = 0;
+  const imgCache = new Map();
+
+  for (const sp of spine){
+    let xml = await entryText(zip, sp.path);
+    if (!xml) continue;
+    const doc = new DOMParser().parseFromString(xml, 'text/html');
+    // 图片转内联
+    const imgs = doc.querySelectorAll('img,image');
+    for (const im of imgs){
+      let src = im.getAttribute('src') || im.getAttribute('xlink:href') || im.getAttribute('href') || '';
+      if (!src || /^(data:|https?:)/i.test(src)) continue;
+      const abs = resolvePath(dirname(sp.path), decodeURIComponent(src.split('#')[0]));
+      if (!imgCache.has(abs)){
+        try {
+          const bytes = await entryBytes(zip, abs);
+          imgCache.set(abs, bytes ? bytesToDataURL(bytes, mimeOf(abs)) : '');
+        } catch(e){ imgCache.set(abs, ''); }
+      }
+      const url = imgCache.get(abs);
+      if (url) im.setAttribute('src', url); else im.remove();
+    }
+    doc.querySelectorAll('script,style,link,meta,iframe,object,embed').forEach(n => n.remove());
+
+    const body = doc.body || doc.documentElement;
+    let t = '';
+    const head = body.querySelector('h1,h2,h3');
+    if (head) t = head.textContent.trim();
+    if (!t || t.length > 60){
+      const tt = doc.querySelector('title');
+      if (tt) t = tt.textContent.trim();
+    }
+    if (!t || t.length > 60) t = '第 ' + (chapIdx + 1) + ' 节';
+
+    const inner = body.innerHTML || '';
+    if (!inner.replace(/<[^>]+>/g, '').trim() && !/<img/i.test(inner)) continue;
+
+    chapIdx++;
+    // 原文已有标题就复用，避免出现两遍
+    if (head && head.textContent.trim() === t){
+      head.classList.add('chap');
+      out.push(inner);
+    } else {
+      out.push('<h2 class="chap">' + esc(t) + '</h2>');
+      out.push(inner);
+    }
+  }
+  return { html: out.join('\n'), title: bookTitle };
+}
+
+/* ============================================================
+   9. RTF / HTML 文本
+   ============================================================ */
+function rtfToText(s){
+  s = s.replace(/\\'([0-9a-f]{2})/gi, (m, h) => String.fromCharCode(parseInt(h, 16)));
+  s = s.replace(/\\u(-?\d+)\??/g, (m, d) => String.fromCharCode(((+d) + 65536) % 65536));
+  s = s.replace(/\\par[d]?\b/g, '\n').replace(/\\line\b/g, '\n');
+  s = s.replace(/\\[a-z]+-?\d*\s?/gi, '').replace(/[{}]/g, '');
+  return s;
+}
+
+/* ============================================================
+   10. 导入
+   ============================================================ */
+async function importFile(file){
+  const name = file.name || '未命名';
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  const buffer = await file.arrayBuffer();
+  let html = '', toc = [], format = ext.toUpperCase(), title = name.replace(/\.[^.]+$/, '');
+
+  if (ext === 'docx' || ext === 'docm' || ext === 'dotx'){
+    loading(true, '正在解析 Word 文档…');
+    const r = await parseDocx(buffer);
+    html = r.html; format = 'DOCX';
+    if (r.title) title = r.title;
+  } else if (ext === 'epub'){
+    loading(true, '正在解析 EPUB…');
+    const r = await parseEpub(buffer);
+    html = r.html; format = 'EPUB';
+    if (r.title) title = r.title;
+  } else if (ext === 'md' || ext === 'markdown' || ext === 'mdown' || ext === 'mkd'){
+    html = mdToHtml(decodeText(buffer)); format = 'MD';
+  } else if (ext === 'html' || ext === 'htm' || ext === 'xhtml'){
+    const raw = decodeText(buffer);
+    const doc = new DOMParser().parseFromString(raw, 'text/html');
+    doc.querySelectorAll('script,style,link,meta,iframe,noscript').forEach(n => n.remove());
+    html = (doc.body || doc.documentElement).innerHTML; format = 'HTML';
+    const tt = doc.querySelector('title');
+    if (tt && tt.textContent.trim()) title = tt.textContent.trim();
+  } else if (ext === 'rtf'){
+    const r = textToHtml(rtfToText(decodeText(buffer)));
+    html = r.html; toc = r.toc; format = 'RTF';
+  } else {
+    const r = textToHtml(decodeText(buffer));
+    html = r.html; toc = r.toc;
+    format = ext ? ext.toUpperCase().slice(0, 5) : 'TXT';
+    if (format !== 'TXT' && !['CSV','JSON','LOG','XML','YAML','INI','SRT'].includes(format)) format = 'TXT';
+  }
+
+  const norm = normalizeDoc(html);
+  // 统一以规范化后的标题为准，保证目录 id 与正文一致
+  toc = norm.toc;
+
+  const plainLen = norm.html.replace(/<[^>]+>/g, '').length;
+  if (plainLen < 2 && !/<img/i.test(norm.html)) throw new Error('未能从文件中提取到文本内容');
+
+  const book = {
+    id: uid(),
+    title: title.trim() || '未命名',
+    format,
+    size: file.size || buffer.byteLength,
+    html: norm.html,
+    toc,
+    chars: plainLen,
+    addedAt: Date.now(),
+    progress: { ratio: 0, top: 0 },
+    marks: []
+  };
+  await dbPut(book);
+  return book;
+}
+
+async function handleFiles(fileList){
+  const files = Array.prototype.slice.call(fileList || []);
+  if (!files.length) return;
+  let ok = 0, fail = 0;
+  for (const f of files){
+    try {
+      loading(true, '正在解析 ' + f.name + ' …');
+      await importFile(f);
+      ok++;
+    } catch(err){
+      fail++;
+      console.error(err);
+      toast('「' + f.name + '」解析失败：' + (err.message || err), 3200);
+      await new Promise(r => setTimeout(r, 1400));
+    }
+  }
+  loading(false);
+  await renderShelf();
+  if (ok) toast('已导入 ' + ok + ' 本' + (fail ? '，' + fail + ' 本失败' : ''));
+}
+
+/* ============================================================
+   11. 书架渲染
+   ============================================================ */
+const state = {
+  books: [], cur: null,
+  fontSize: 18, lineHeight: 1.9, pad: 22, theme: 'light', font: 'serif',
+  bgImage: '', scrim: .66, script: 'orig',
+  uiOn: false, marks: [], markIdx: 0
+};
+
+const FONTS = {
+  serif: '"Songti SC","SimSun","Source Han Serif SC","Noto Serif CJK SC",Georgia,serif',
+  sans: '-apple-system,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif',
+  kai: '"Kaiti SC","KaiTi","STKaiti","Songti SC",serif'
+};
+
+const THEMES = [
+  { k:'light', bg:'#F4F5F6', tx:'#17191C', n:'浅色' },
+  { k:'dark',  bg:'#0D0F11', tx:'#E7E9EB', n:'深色' }
+];
+
+/* 封面配色：纯中性灰（R=G=B），只靠明度区分，全站零色相 */
+const COVERS = [
+  ['#3B3B3B', '#252525'], ['#343434', '#202020'], ['#444444', '#2B2B2B'],
+  ['#2E2E2E', '#1B1B1B'], ['#494949', '#2D2D2D'], ['#393939', '#232323']
+];
+function coverStyle(title){
+  const c = COVERS[hashCode(title) % COVERS.length];
+  return 'background:linear-gradient(158deg,' + c[0] + ',' + c[1] + ')';
+}
+
+function loadSettings(){
+  try {
+    const s = JSON.parse(localStorage.getItem('yiyue.settings') || '{}');
+    ['fontSize','lineHeight','pad','scrim'].forEach(k => { if (s[k]) state[k] = s[k]; });
+    if (s.theme) state.theme = ({ paper:'light', sepia:'light', green:'light', night:'dark' })[s.theme] || s.theme;
+    if (s.font) state.font = s.font;
+    if (s.script) state.script = s.script;
+    state.bgImage = localStorage.getItem('yiyue.bg') || '';
+  } catch(e){}
+  if (state.theme !== 'light' && state.theme !== 'dark') state.theme = 'light';
+  applySettings();
+}
+function saveSettings(){
+  try {
+    localStorage.setItem('yiyue.settings', JSON.stringify({
+      fontSize: state.fontSize, lineHeight: state.lineHeight, pad: state.pad,
+      theme: state.theme, font: state.font, scrim: state.scrim, script: state.script
+    }));
+    return true;
+  } catch(e){ return false; }
+}
+/* 背景图单独存一个 key，避免图片过大时连其他设置一起写失败 */
+function saveBg(){
+  try {
+    if (state.bgImage) localStorage.setItem('yiyue.bg', state.bgImage);
+    else localStorage.removeItem('yiyue.bg');
+    return true;
+  } catch(e){ return false; }
+}
+function applySettings(){
+  const r = document.documentElement;
+  r.dataset.theme = state.theme;
+  r.style.setProperty('--fs', state.fontSize + 'px');
+  r.style.setProperty('--lh', state.lineHeight);
+  r.style.setProperty('--pad', state.pad + 'px');
+  r.style.setProperty('--reader-font', FONTS[state.font] || FONTS.serif);
+  r.style.setProperty('--scrim', state.scrim);
+  r.style.setProperty('--bgimg', state.bgImage ? 'url("' + state.bgImage + '")' : 'none');
+  const rd = $('#reader');
+  if (rd) rd.classList.toggle('has-bg', !!state.bgImage);
+  const meta = document.querySelector('meta[name=theme-color]');
+  if (meta) meta.setAttribute('content', state.theme === 'dark' ? '#0D0F11' : '#F4F5F6');
+  try {
+    if (window.YiyueNative && window.YiyueNative.setTheme) window.YiyueNative.setTheme(state.theme);
+  } catch(e){}
+}
+
+/* 背景图：压到 1440px 宽、JPEG 0.82，存 localStorage 才不至于爆配额 */
+function fileToBgDataURL(file){
+  return new Promise((res, rej) => {
+    if (!/^image\//.test(file.type)){ rej(new Error('请选择图片文件')); return; }
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      try {
+        const MAX = 1440;
+        let w = img.naturalWidth || 1080, h = img.naturalHeight || 1440;
+        const k = Math.min(1, MAX / Math.max(w, h));
+        w = Math.max(1, Math.round(w * k)); h = Math.max(1, Math.round(h * k));
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        res(cv.toDataURL('image/jpeg', .82));
+      } catch(e){ URL.revokeObjectURL(url); rej(e); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('图片解码失败')); };
+    img.src = url;
+  });
+}
+
+async function setBgFromFile(file){
+  const data = await fileToBgDataURL(file);
+  const before = state.bgImage;
+  state.bgImage = data;
+  if (!saveBg()){
+    state.bgImage = before;
+    throw new Error('图片太大，本地存不下，换一张小一点的');
+  }
+  applySettings();
+  return true;
+}
+
+async function renderShelf(){
+  state.books = (await dbAll()).sort((a, b) => (b.lastRead || b.addedAt) - (a.lastRead || a.addedAt));
+  const grid = $('#grid');
+  $('#shelfCount').textContent = state.books.length + ' 本';
+  if (!state.books.length){
+    grid.innerHTML = '';
+    $('#shelfBody').innerHTML =
+      '<div class="empty"><div class="ico">書</div>' +
+      '<h3>书架还是空的</h3>' +
+      '<p>点击右上角「导入」，选择手机里的文档<br>文件只保存在本机，不会上传</p>' +
+      '<div class="chips"><span class="chip">TXT</span><span class="chip">Markdown</span>' +
+      '<span class="chip">DOCX</span><span class="chip">EPUB</span><span class="chip">RTF</span>' +
+      '<span class="chip">HTML</span><span class="chip">CSV/JSON/LOG</span></div></div>';
+    return;
+  }
+  $('#shelfBody').innerHTML = '<div class="grid" id="grid"></div>';
+  const g = $('#grid');
+  g.innerHTML = state.books.map((b, i) => {
+    const pgs = Math.round((b.progress && b.progress.ratio || 0) * 100);
+    return '<div class="book" data-id="' + b.id + '" style="animation-delay:' + Math.min(i * 26, 260) + 'ms">' +
+      '<div class="cover" style="' + coverStyle(b.title) + '">' +
+        '<div class="ct">' + esc(b.title) + '</div>' +
+        '<div class="cb"><span class="fbadge">' + esc(b.format) + '</span><span class="ring">' + pgs + '%</span></div>' +
+      '</div>' +
+      '<div class="bt">' + esc(b.title) + '</div>' +
+      '<div class="bm"><span>' + fmtSize(b.size) + '</span><span class="mini-bar"><i style="width:' + pgs + '%"></i></span></div>' +
+    '</div>';
+  }).join('');
+
+  $$('.book', g).forEach(el => {
+    const id = el.dataset.id;
+    let timer = null, moved = false;
+    el.addEventListener('pointerdown', () => { moved = false; timer = setTimeout(() => { timer = null; openBookMenu(id); }, 520); });
+    el.addEventListener('pointermove', () => { moved = true; if (timer){ clearTimeout(timer); timer = null; } });
+    el.addEventListener('pointerup', e => {
+      if (timer){ clearTimeout(timer); timer = null; if (!moved) openBook(id); }
+      else if (!moved && !e.defaultPrevented){ /* 长按已处理 */ }
+    });
+    el.addEventListener('pointercancel', () => { if (timer){ clearTimeout(timer); timer = null; } });
+  });
+}
+
+/* ============================================================
+   12. 面板通用
+   ============================================================ */
+function openSheet(title, html, after){
+  $('#sheetTitle').textContent = title;
+  $('#sheetBody').innerHTML = html;
+  $('#sheet').classList.add('on');
+  $('#backdrop').classList.add('on');
+  if (after) after();
+}
+function closeSheet(){
+  $('#sheet').classList.remove('on');
+  $('#backdrop').classList.remove('on');
+}
+$('#sheetClose').addEventListener('click', closeSheet);
+$('#backdrop').addEventListener('click', closeSheet);
+
+/* ============================================================
+   13. 打开 / 关闭书籍
+   ============================================================ */
+function showReader(){
+  $('#shelf').classList.add('hidden');
+  $('#reader').classList.remove('hidden');
+  window.scrollTo(0, 0);
+}
+function backToShelf(){
+  saveProgress();
+  $('#reader').classList.add('hidden');
+  $('#shelf').classList.remove('hidden');
+  state.cur = null;
+  renderShelf();
+}
+
+let restoreRatio = 0;
+/* 按当前字形设置渲染正文（原文 = 不动；简/繁 = 逐文本节点转换，跳过代码块） */
+function renderContent(){
+  const b = state.cur, root = $('#content');
+  if (!b || !root) return;
+  root.innerHTML = b.html;
+  if (state.script === 'orig') return;
+  const dir = state.script === 'trad' ? 's2t' : 't2s';
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+  const nodes = [];
+  let n;
+  while ((n = walker.nextNode())){
+    const p = n.parentNode;
+    if (p && /^(PRE|CODE|SCRIPT|STYLE)$/.test(p.nodeName)) continue;
+    if (!n.nodeValue) continue;
+    nodes.push(n);
+  }
+  for (let i = 0; i < nodes.length; i++) nodes[i].nodeValue = convScript(nodes[i].nodeValue, dir);
+}
+function setScript(mode){
+  if (state.script === mode) return;
+  state.script = mode;
+  saveSettings();
+  const sc = $('#scroller');
+  const max0 = sc.scrollHeight - sc.clientHeight;
+  const r = max0 > 0 ? sc.scrollTop / max0 : 0;
+  renderContent();
+  requestAnimationFrame(() => {
+    const max = sc.scrollHeight - sc.clientHeight;
+    if (max > 0) sc.scrollTop = r * max;
+    updateProgress();
+  });
+}
+
+async function openBook(id){
+  const b = await dbGet(id);
+  if (!b){ toast('这本书不存在了'); return; }
+  state.cur = b;
+  $('#tbTitle').textContent = b.title;
+  renderContent();
+  showReader();
+  setUI(false);
+
+  const sc = $('#scroller');
+  sc.scrollTop = 0;
+  restoreRatio = (b.progress && b.progress.ratio) || 0;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const max = sc.scrollHeight - sc.clientHeight;
+    if (restoreRatio > 0.001 && max > 0) sc.scrollTop = restoreRatio * max;
+    updateProgress();
+  }));
+
+  if (!localStorage.getItem('yiyue.hint')){
+    const hint = document.createElement('div');
+    hint.className = 'hint';
+    hint.textContent = '点击屏幕中间可呼出菜单';
+    $('#reader').appendChild(hint);
+    setTimeout(() => hint.remove(), 3600);
+    localStorage.setItem('yiyue.hint', '1');
+  }
+  b.lastRead = Date.now();
+  dbPut(b);
+}
+
+function setUI(on){
+  state.uiOn = on;
+  $('#reader').classList.toggle('ui-on', on);
+}
+function toggleUI(){ setUI(!state.uiOn); }
+
+/* ============================================================
+   14. 进度
+   ============================================================ */
+let progTimer = null;
+function updateProgress(){
+  const sc = $('#scroller');
+  const max = sc.scrollHeight - sc.clientHeight;
+  const ratio = max > 0 ? clamp(sc.scrollTop / max, 0, 1) : 0;
+  $('#bbFill').style.width = (ratio * 100).toFixed(2) + '%';
+  $('#bbPct').textContent = (ratio * 100).toFixed(1) + '%';
+  const remain = Math.max(0, Math.round((1 - ratio) * (state.cur ? state.cur.chars || 0 : 0)));
+  $('#bbLeft').textContent = ratio > 0.995 ? '已读完'
+    : '余 ' + (remain >= 10000 ? (remain / 10000).toFixed(1) + ' 万' : remain) + ' 字';
+  return ratio;
+}
+function saveProgress(){
+  if (!state.cur) return;
+  const sc = $('#scroller');
+  const max = sc.scrollHeight - sc.clientHeight;
+  state.cur.progress = { ratio: max > 0 ? clamp(sc.scrollTop / max, 0, 1) : 0, top: sc.scrollTop };
+  state.cur.lastRead = Date.now();
+  dbPut(state.cur).catch(() => {});
+}
+$('#scroller').addEventListener('scroll', () => {
+  updateProgress();
+  clearTimeout(progTimer);
+  progTimer = setTimeout(saveProgress, 500);
+  if ($('#sheet').classList.contains('on')) markActiveToc();
+}, { passive: true });
+
+/* 点击分区 */
+$('#scroller').addEventListener('click', e => {
+  const sel = window.getSelection();
+  if (sel && String(sel).length) return;
+  if (e.target.closest('a')) return;
+  const w = window.innerWidth;
+  const x = e.clientX;
+  if (x < w * 0.26) pageBy(-1);
+  else if (x > w * 0.74) pageBy(1);
+  else toggleUI();
+});
+function pageBy(dir){
+  const sc = $('#scroller');
+  const h = sc.clientHeight;
+  sc.scrollBy({ top: dir * (h - 90), behavior: 'smooth' });
+}
+
+/* ============================================================
+   15. 目录
+   ============================================================ */
+function renderToc(){
+  const b = state.cur;
+  if (!b || !b.toc || !b.toc.length){
+    openSheet('目录', '<div style="padding:28px 0;text-align:center;color:var(--dim);font-size:12.5px">这份文档没有可识别的标题结构</div>');
+    return;
+  }
+  const html = b.toc.map((t, i) =>
+    '<div class="toc-item lv' + t.level + '" data-id="' + t.id + '" data-i="' + i + '">' +
+    '<span class="n">' + (i + 1) + '</span><span>' + esc(dispText(t.title)) + '</span></div>').join('');
+  openSheet('目录 · ' + b.toc.length + ' 章', html, () => {
+    $$('#sheetBody .toc-item').forEach(el => {
+      el.addEventListener('click', () => {
+        const target = document.getElementById(el.dataset.id);
+        closeSheet();
+        if (target){
+          const sc = $('#scroller');
+          const top = target.getBoundingClientRect().top + sc.scrollTop - 44;
+          sc.scrollTo({ top, behavior: 'smooth' });
+        }
+      });
+    });
+    markActiveToc();
+  });
+}
+function markActiveToc(){
+  const b = state.cur;
+  if (!b || !b.toc) return;
+  const sc = $('#scroller');
+  const base = sc.scrollTop;
+  let idx = 0;
+  for (let i = 0; i < b.toc.length; i++){
+    const el = document.getElementById(b.toc[i].id);
+    if (!el) continue;
+    if (el.offsetTop - 90 <= base) idx = i; else break;
+  }
+  $$('#sheetBody .toc-item').forEach(el => el.classList.toggle('on', +el.dataset.i === idx));
+}
+
+/* ============================================================
+   16. 搜索
+   ============================================================ */
+function clearMarks(){
+  $$('#content mark.hit').forEach(m => {
+    const parent = m.parentNode;
+    while (m.firstChild) parent.insertBefore(m.firstChild, m);
+    parent.removeChild(m);
+    parent.normalize();
+  });
+}
+function doSearch(q){
+  clearMarks();
+  const root = $('#content');
+  const ql = q.toLowerCase();
+  if (!ql) return { count: 0 };
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+  const nodes = [];
+  let n;
+  while ((n = walker.nextNode())) if (n.nodeValue && n.nodeValue.length) nodes.push(n);
+  let count = 0;
+  for (const node of nodes){
+    if (count >= 400) break;
+    const text = node.nodeValue;
+    const lower = text.toLowerCase();
+    let at = lower.indexOf(ql);
+    if (at < 0) continue;
+    const frag = document.createDocumentFragment();
+    let last = 0;
+    while (at >= 0 && count < 400){
+      if (at > last) frag.appendChild(document.createTextNode(text.slice(last, at)));
+      const mk = document.createElement('mark');
+      mk.className = 'hit';
+      mk.dataset.i = count;
+      mk.textContent = text.slice(at, at + q.length);
+      frag.appendChild(mk);
+      count++;
+      last = at + q.length;
+      at = lower.indexOf(ql, last);
+    }
+    if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+    node.parentNode.replaceChild(frag, node);
+  }
+  return { count };
+}
+function gotoHit(i){
+  const marks = $$('#content mark.hit');
+  if (!marks.length) return;
+  i = ((i % marks.length) + marks.length) % marks.length;
+  state.markIdx = i;
+  marks.forEach(m => m.classList.remove('cur'));
+  const m = marks[i];
+  m.classList.add('cur');
+  const sc = $('#scroller');
+  const top = m.getBoundingClientRect().top + sc.scrollTop - sc.clientHeight * 0.4;
+  sc.scrollTo({ top, behavior: 'smooth' });
+  const c = $('#srCount');
+  if (c) c.textContent = (i + 1) + ' / ' + marks.length;
+}
+function renderSearch(){
+  openSheet('全文搜索', 
+    '<div class="search-box"><span style="color:var(--dim)">⌕</span>' +
+    '<input id="srInput" type="search" placeholder="输入关键词…" autocomplete="off" enterkeyhint="search"></div>' +
+    '<div class="sr-count"><span id="srCount">等待输入</span>' +
+    '<span class="navs"><button id="srPrev">↑</button><button id="srNext">↓</button></span></div>' +
+    '<div id="srList"></div>',
+    () => {
+      const inp = $('#srInput');
+      let hits = 0;
+      const run = () => {
+        const q = inp.value.trim();
+        if (!q){ clearMarks(); $('#srCount').textContent = '等待输入'; hits = 0; return; }
+        const r = doSearch(q);
+        hits = r.count;
+        $('#srCount').textContent = hits ? '共 ' + hits + ' 处' : '没有找到';
+        if (hits) gotoHit(0);
+      };
+      let t = null;
+      inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(run, 260); });
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter'){ clearTimeout(t); run(); } });
+      $('#srNext').addEventListener('click', () => { if (hits) gotoHit(state.markIdx + 1); });
+      $('#srPrev').addEventListener('click', () => { if (hits) gotoHit(state.markIdx - 1); });
+      setTimeout(() => inp.focus(), 260);
+    });
+}
+
+/* ============================================================
+   17. 书签
+   ============================================================ */
+function renderMarks(){
+  const b = state.cur;
+  const list = (b.marks || []).slice().reverse();
+  let html = '<div class="act-list" style="margin-bottom:14px">' +
+    '<button id="addMark"><span class="ai">＋</span>在当前位置添加书签</button></div>';
+  if (!list.length){
+    html += '<div style="padding:20px 0 30px;text-align:center;color:var(--dim);font-size:12.5px">还没有书签</div>';
+  } else {
+    html += '<div class="section-title">已保存 ' + list.length + ' 条</div>';
+    html += list.map((m, i) => {
+      const realIdx = b.marks.length - 1 - i;
+      return '<div class="mark-item" data-i="' + realIdx + '">' +
+        '<div class="mt">' + esc(m.text || '（无摘录）') +
+        '<div class="md">' + new Date(m.at).toLocaleString('zh-CN', { month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' }) +
+        ' · ' + (m.ratio * 100).toFixed(1) + '%</div></div>' +
+        '<button class="mark-del" data-del="' + realIdx + '">✕</button></div>';
+    }).join('');
+  }
+  openSheet('书签', html, () => {
+    const add = $('#addMark');
+    if (add) add.addEventListener('click', async () => {
+      const sc = $('#scroller');
+      const max = sc.scrollHeight - sc.clientHeight;
+      const ratio = max > 0 ? sc.scrollTop / max : 0;
+      // 取当前视口顶部附近文字作为摘录
+      const rect = sc.getBoundingClientRect();
+      let snippet = '';
+      $$('#content p, #content h2, #content h3').some(el => {
+        const r = el.getBoundingClientRect();
+        if (r.top >= rect.top + 50){ snippet = el.textContent.trim().slice(0, 90); return true; }
+        return false;
+      });
+      b.marks = b.marks || [];
+      b.marks.push({ ratio, text: snippet, at: Date.now() });
+      await dbPut(b);
+      toast('已添加书签');
+      renderMarks();
+    });
+    $$('#sheetBody .mark-item').forEach(el => {
+      el.addEventListener('click', e => {
+        if (e.target.dataset.del != null) return;
+        const m = b.marks[+el.dataset.i];
+        closeSheet();
+        const sc = $('#scroller');
+        sc.scrollTo({ top: m.ratio * (sc.scrollHeight - sc.clientHeight), behavior: 'smooth' });
+      });
+    });
+    $$('#sheetBody .mark-del').forEach(btn => {
+      btn.addEventListener('click', async e => {
+        e.stopPropagation();
+        b.marks.splice(+btn.dataset.del, 1);
+        await dbPut(b);
+        renderMarks();
+      });
+    });
+  });
+}
+
+/* ============================================================
+   18. 设置
+   ============================================================ */
+function renderSettings(){
+  const html =
+    '<div class="set-row"><span class="lb">主题</span>' +
+      '<div class="seg" id="segTheme">' +
+        THEMES.map(t => '<button data-t="' + t.k + '"' + (state.theme === t.k ? ' class="on"' : '') + '>' +
+          '<i class="dot" style="background:' + t.bg + ';border-color:' + t.tx + '"></i>' + t.n + '</button>').join('') +
+      '</div></div>' +
+    '<div class="set-row"><span class="lb">字号</span>' +
+      '<div class="stepper"><button data-fs="-1">−</button><span class="v" id="fsV">' + state.fontSize + '</span>' +
+      '<button data-fs="1">＋</button></div></div>' +
+    '<div class="set-row"><span class="lb">行距</span>' +
+      '<input type="range" id="lhR" min="140" max="240" step="5" value="' + Math.round(state.lineHeight * 100) + '">' +
+      '<span class="v" id="lhV" style="min-width:38px;font-size:12px;color:var(--dim);text-align:right">' + state.lineHeight.toFixed(2) + '</span></div>' +
+    '<div class="set-row"><span class="lb">边距</span>' +
+      '<input type="range" id="padR" min="10" max="42" step="2" value="' + state.pad + '">' +
+      '<span class="v" id="padV" style="min-width:38px;font-size:12px;color:var(--dim);text-align:right">' + state.pad + '</span></div>' +
+    '<div class="set-row"><span class="lb">字体</span>' +
+      '<div class="seg" id="segFont">' +
+        '<button data-f="serif"' + (state.font === 'serif' ? ' class="on"' : '') + ' style="font-family:' + FONTS.serif + '">宋体</button>' +
+        '<button data-f="sans"' + (state.font === 'sans' ? ' class="on"' : '') + '>黑体</button>' +
+        '<button data-f="kai"' + (state.font === 'kai' ? ' class="on"' : '') + ' style="font-family:' + FONTS.kai + '">楷体</button>' +
+      '</div></div>' +
+    '<div class="set-row"><span class="lb">字形</span>' +
+      '<div class="seg" id="segScript">' +
+        [['orig','原文'],['sim','简体'],['trad','繁体']].map(function(o){
+          return '<button data-s="' + o[0] + '"' + (state.script === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>';
+        }).join('') +
+      '</div></div>' +
+    '<div class="set-row"><span class="lb">背景</span>' +
+      '<div class="seg" id="segBg">' +
+        '<button id="bgPick">选择图片</button>' +
+        (state.bgImage ? '<button id="bgClear">清除</button>' : '') +
+      '</div></div>' +
+    '<div class="set-row" id="scrimRow"' + (state.bgImage ? '' : ' style="display:none"') + '>' +
+      '<span class="lb">遮罩</span>' +
+      '<input type="range" id="scrimR" min="55" max="96" step="1" value="' + Math.round(state.scrim * 100) + '">' +
+      '<span class="v" id="scrimV" style="min-width:38px;font-size:12px;color:var(--dim);text-align:right">' + Math.round(state.scrim * 100) + '%</span></div>' +
+    '<div class="set-row" style="border-top:1px solid var(--line);margin-top:6px">' +
+      '<span class="lb">位置</span><span style="font-size:12px;color:var(--dim)" id="posV">—</span></div>';
+
+  openSheet('阅读设置', html, () => {
+    const reflow = () => {
+      const sc = $('#scroller');
+      const max0 = sc.scrollHeight - sc.clientHeight;
+      const r = max0 > 0 ? sc.scrollTop / max0 : 0;
+      applySettings();
+      requestAnimationFrame(() => {
+        const max = sc.scrollHeight - sc.clientHeight;
+        if (max > 0) sc.scrollTop = r * max;
+        updateProgress();
+      });
+    };
+    $$('#segTheme button').forEach(b => b.addEventListener('click', () => {
+      state.theme = b.dataset.t;
+      $$('#segTheme button').forEach(x => x.classList.toggle('on', x === b));
+      saveSettings(); applySettings();
+    }));
+    $$('#sheetBody [data-fs]').forEach(btn => btn.addEventListener('click', () => {
+      state.fontSize = clamp(state.fontSize + (+btn.dataset.fs), 12, 34);
+      $('#fsV').textContent = state.fontSize;
+      saveSettings(); reflow();
+    }));
+    $('#lhR').addEventListener('input', e => {
+      state.lineHeight = +e.target.value / 100;
+      $('#lhV').textContent = state.lineHeight.toFixed(2);
+      saveSettings(); reflow();
+    });
+    $('#padR').addEventListener('input', e => {
+      state.pad = +e.target.value;
+      $('#padV').textContent = state.pad;
+      saveSettings(); reflow();
+    });
+    $$('#segFont button').forEach(b => b.addEventListener('click', () => {
+      state.font = b.dataset.f;
+      $$('#segFont button').forEach(x => x.classList.toggle('on', x === b));
+      saveSettings(); reflow();
+    }));
+    $$('#segScript button').forEach(b => b.addEventListener('click', () => {
+      $$('#segScript button').forEach(x => x.classList.toggle('on', x === b));
+      setScript(b.dataset.s);
+    }));
+    const pick = $('#bgPick');
+    if (pick) pick.addEventListener('click', () => $('#bgPicker').click());
+    const clr = $('#bgClear');
+    if (clr) clr.addEventListener('click', () => {
+      state.bgImage = '';
+      saveBg(); applySettings();
+      toast('已清除背景图');
+      renderSettings();
+    });
+    const sr = $('#scrimR');
+    if (sr) sr.addEventListener('input', e => {
+      state.scrim = +e.target.value / 100;
+      $('#scrimV').textContent = e.target.value + '%';
+      applySettings(); saveSettings();
+    });
+    const p = document.getElementById('posV');
+    if (p) p.textContent = '第 ' + (state.books.findIndex(x => state.cur && x.id === state.cur.id) + 1) + ' 本 · ' + $('#bbPct').textContent;
+  });
+}
+
+/* ============================================================
+   19. 更多菜单 / 书籍操作
+   ============================================================ */
+function renderMore(){
+  openSheet('操作', '<div class="act-list">' +
+    '<button data-m="toc"><span class="ai">☰</span>目录</button>' +
+    '<button data-m="search"><span class="ai">⌕</span>全文搜索</button>' +
+    '<button data-m="marks"><span class="ai">🔖</span>书签</button>' +
+    '<button data-m="settings"><span class="ai">Aa</span>阅读设置</button>' +
+    '<button data-m="top"><span class="ai">↑</span>回到开头</button>' +
+    '<button data-m="del" class="danger"><span class="ai">✕</span>从书架移除</button>' +
+    '</div>', () => {
+      $$('#sheetBody [data-m]').forEach(b => b.addEventListener('click', () => {
+        const m = b.dataset.m;
+        closeSheet();
+        if (m === 'toc') renderToc();
+        else if (m === 'search') renderSearch();
+        else if (m === 'marks') renderMarks();
+        else if (m === 'settings') renderSettings();
+        else if (m === 'top') $('#scroller').scrollTo({ top: 0, behavior: 'smooth' });
+        else if (m === 'del') removeBook(state.cur.id);
+      }));
+    });
+}
+async function removeBook(id){
+  const b = state.books.find(x => x.id === id) || state.cur;
+  if (!b) return;
+  if (!confirm('确定从书架移除《' + b.title + '》？\n阅读进度与书签将一并删除，原文件不受影响。')) return;
+  await dbDel(id);
+  toast('已移除');
+  backToShelf();
+}
+function openBookMenu(id){
+  const b = state.books.find(x => x.id === id);
+  if (!b) return;
+  openSheet(b.title, 
+    '<div style="display:flex;gap:14px;padding:4px 0 16px;border-bottom:1px solid var(--line)">' +
+      '<div style="width:64px;height:88px;border-radius:4px 8px 8px 4px;flex:0 0 auto;' +
+        coverStyle(b.title) + '"></div>' +
+      '<div style="font-size:12.5px;color:var(--dim);line-height:1.9">' +
+        '<div style="color:var(--text);font-size:13.5px;margin-bottom:2px">' + esc(b.format) + ' · ' + fmtSize(b.size) + '</div>' +
+        '约 ' + (b.chars || 0).toLocaleString() + ' 字<br>' +
+        (b.toc && b.toc.length ? b.toc.length + ' 个章节' : '无章节结构') + '<br>' +
+        '已读 ' + ((b.progress && b.progress.ratio || 0) * 100).toFixed(1) + '%</div>' +
+    '</div>' +
+    '<div class="act-list">' +
+      '<button data-a="open"><span class="ai">▷</span>' + ((b.progress && b.progress.ratio > 0.01) ? '继续阅读' : '开始阅读') + '</button>' +
+      '<button data-a="reset"><span class="ai">↺</span>从头开始</button>' +
+      '<button data-a="del" class="danger"><span class="ai">✕</span>从书架移除</button>' +
+    '</div>', () => {
+      $$('#sheetBody [data-a]').forEach(btn => btn.addEventListener('click', async () => {
+        const a = btn.dataset.a;
+        closeSheet();
+        if (a === 'open') openBook(b.id);
+        else if (a === 'reset'){
+          b.progress = { ratio: 0, top: 0 };
+          await dbPut(b);
+          toast('进度已重置');
+          renderShelf();
+        } else if (a === 'del') removeBook(b.id);
+      }));
+    });
+}
+
+/* ============================================================
+   20. 事件绑定
+   ============================================================ */
+$('#btnImport').addEventListener('click', () => $('#picker').click());
+$('#picker').addEventListener('change', e => {
+  const files = e.target.files;
+  handleFiles(files);
+  e.target.value = '';
+});
+$('#bgPicker').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    await setBgFromFile(f);
+    toast('背景已应用');
+    renderSettings();
+  } catch(err){
+    console.error(err);
+    toast(err.message || '设置背景失败', 2600);
+  }
+});
+$('#btnBack').addEventListener('click', backToShelf);
+$('#btnMore').addEventListener('click', renderMore);
+$$('.bb-act button').forEach(b => b.addEventListener('click', () => {
+  const act = b.dataset.act;
+  if (act === 'toc') renderToc();
+  else if (act === 'search') renderSearch();
+  else if (act === 'marks') renderMarks();
+  else if (act === 'settings') renderSettings();
+}));
+document.addEventListener('keydown', e => {
+  if ($('#reader').classList.contains('hidden')) return;
+  if (e.key === 'Escape'){ if ($('#sheet').classList.contains('on')) closeSheet(); else backToShelf(); }
+  else if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') pageBy(1);
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') pageBy(-1);
+});
+window.addEventListener('beforeunload', saveProgress);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveProgress(); });
+
+/* 桌面拖拽导入 */
+document.addEventListener('dragover', e => { e.preventDefault(); });
+document.addEventListener('drop', e => {
+  e.preventDefault();
+  if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+});
+
+/* ============================================================
+   21. 启动
+   ============================================================ */
+async function seedSample(){
+  try {
+    if (localStorage.getItem('yiyue.seedver') === '2') return;
+    localStorage.setItem('yiyue.seedver', '2');
+    // 换版时清掉旧示例，避免出现两份说明书
+    try {
+      const olds = (await dbAll()).filter(x => x.format === 'MD' && /使用说明/.test(x.title));
+      for (const o of olds) await dbDel(o.id);
+    } catch(e){}    const md = [
+      '# 亿阅 · 本地阅读器',
+      '',
+      '一个**纯本地**的手机阅读器。不联网、不上传、不追踪——文件只在你的设备里。',
+      '',
+      '## 支持格式',
+      '',
+      '| 格式 | 说明 | 安装依赖 |',
+      '| --- | --- | --- |',
+      '| `.txt` | 自动识别 UTF-8 / GBK / UTF-16，逐章切分 | 无 |',
+      '| `.md` | 完整 Markdown 渲染（标题、表格、代码块） | 无 |',
+      '| `.docx` | 解压 OOXML，保留标题层级、表格、图片 | 无 |',
+      '| `.epub` | 按 spine 顺序合并，图片内联 | 无 |',
+      '| `.rtf` | 提取纯文本 | 无 |',
+      '| `.html` | 清洗后渲染 | 无 |',
+      '| `.csv/.json/.log` | 按纯文本显示 | 无 |',
+      '',
+      '## 怎么用',
+      '',
+      '1. 点右上角「导入」，选中手机里的文档',
+      '2. 在书架上点击封面开始阅读',
+      '3. **点击屏幕中间**呼出菜单，左右两侧点击翻页',
+      '',
+      '## 阅读功能',
+      '',
+      '- 目录自动识别：`第X章`、`Chapter N`、`序章`、`楔子`、`番外` 都能抓到',
+      '- 全文搜索，命中处高亮并可上下跳转',
+      '- 书签：在任意位置留一条，带文字摘录',
+      '- 字号、行距、边距、字体（宋/黑/楷）、浅色/深色两套主题全部可调',
+      '- 背景图：在设置里选一张图当阅读背景，遮罩浓度自己调，字仍然看得清',
+      '- 简繁互译：设置里切「原文 / 简体 / 繁体」，整本即时转，不影响原文件',
+      '- 进度自动保存，下次打开回到原处',
+      '',
+      '## 关于速度',
+      '',
+      '> docx 和 epub 本质是 ZIP 包。这里用浏览器原生的 `DecompressionStream` 解压，不引入任何第三方库，所以首屏只有一个文件，断网也能用。',
+      '',
+      '```js',
+      'const stream = new Blob([raw])',
+      '  .stream()',
+      '  .pipeThrough(new DecompressionStream("deflate-raw"));',
+      '```',
+      '',
+      '## 一点提醒',
+      '',
+      '书存在浏览器的 IndexedDB 里。清理浏览器数据会一起清掉——**原始文件不会被改动**，随时可以重新导入。',
+      '',
+      '现在，去导入你自己的第一本书吧。'
+    ].join('\n');
+    const norm = normalizeDoc(mdToHtml(md));
+    await dbPut({
+      id: uid(), title: '亿阅 · 使用说明', format: 'MD',
+      size: new Blob([md]).size, html: norm.html, toc: norm.toc,
+      chars: norm.html.replace(/<[^>]+>/g, '').length,
+      addedAt: Date.now(), progress: { ratio: 0, top: 0 }, marks: []
+    });
+  } catch(e){ console.warn(e); }
+}
+
+(async function init(){
+  loadSettings();
+  try { await seedSample(); } catch(e){}
+  await renderShelf();
+  window.__yiyueBack = function(){
+    if ($('#sheet').classList.contains('on')){ closeSheet(); return true; }
+    if (!$('#reader').classList.contains('hidden')){ backToShelf(); return true; }
+    return false;
+  };
+  window.__yiyue = { openBook, renderShelf, renderToc, renderSettings, renderSearch, state, setUI, handleFiles, setBgFromFile, applySettings, setScript, renderContent };
+})();
+
+})();
+</script>
+</body>
+</html>
