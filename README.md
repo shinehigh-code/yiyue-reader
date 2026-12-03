@@ -1,8 +1,8 @@
-# 亿阅 · Yiyue Reader
+# 亿阅
 
-一个**纯本地**的移动端阅读器。整个应用就是一个 HTML 文件——没有后端、不发任何网络请求、不引第三方库，断网也能用。
+手机上用的本地阅读器。整个应用是一个 HTML 文件，不联网，也不引任何第三方库。
 
-支持 TXT / Markdown / DOCX / EPUB / RTF / HTML 等常见文本格式，附带简体↔繁体转换。
+支持 TXT、Markdown、DOCX、EPUB、RTF、HTML，带简繁转换。
 
 <table>
 <tr>
@@ -65,7 +65,7 @@ const unzipped = new Uint8Array(await new Response(stream).arrayBuffer());
 
 **简繁转换**在渲染层进行：逐文本节点转换，跨标签的词也能匹配，代码块跳过不转；原文始终保留在 `book.html` 里，切换字形只是重新渲染。
 
-**Android 外壳**（`android/` 目录）是手写的 WebView 壳，不走 `file://`，而是用 `shouldInterceptRequest` 把 `https://appassets.localhost` 映射到 assets——这样页面才有正常的 origin，IndexedDB 才能持久化。
+**Android 外壳**（`android/` 目录）没用 `file://`，而是用 `shouldInterceptRequest` 把 `https://appassets.localhost` 映射到 assets。这样页面有正常的 origin，IndexedDB 才能存住。
 
 ## 从源码构建 APK
 
