@@ -38,6 +38,10 @@ html[data-theme="dark"] body{color-scheme:dark}
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
+/* 全局禁用浏览器原生选中/长按菜单，选择改由应用自己处理 */
+html,body{-webkit-user-select:none;-moz-user-select:none;user-select:none;
+  -webkit-touch-callout:none;-webkit-user-drag:none}
+input,textarea{-webkit-user-select:text;user-select:text}
 html,body{margin:0;padding:0;height:100%;overflow:hidden}
 body{
   font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei",system-ui,sans-serif;
@@ -206,6 +210,18 @@ html[data-theme="dark"] .pill{color:#0D0F11}
 #content td code{white-space:nowrap}
 #content mark.hit{background:var(--hl);color:inherit;border-radius:2px;padding:0 1px}
 #content mark.hit.cur{background:var(--accent);color:var(--bg)}
+/* 自选高亮 */
+#content .sel{background:var(--hl);box-shadow:0 0 0 3px var(--hl);border-radius:3px}
+
+/* 选择工具条 */
+#copytool{position:fixed;z-index:85;display:none;align-items:center;
+  background:var(--accent);color:var(--bg);border-radius:12px;padding:4px;
+  box-shadow:0 10px 28px rgba(0,0,0,.3);white-space:nowrap}
+#copytool.on{display:flex}
+#copytool .cap{font-size:11px;opacity:.72;padding:0 9px 0 10px;letter-spacing:.02em}
+#copytool button{height:34px;padding:0 15px;border-radius:9px;font-size:13.5px;
+  font-weight:500;color:inherit;transition:background .15s}
+#copytool button:active{background:rgba(127,127,127,.22)}
 
 .bottombar{
   position:absolute;left:0;right:0;bottom:0;z-index:30;
@@ -423,6 +439,11 @@ html[data-theme="dark"] .seg button.on{color:#0D0F11}
 </div>
 
 <div id="toast"></div>
+<div id="copytool">
+  <span class="cap" id="ctCap">已选 1 段</span>
+  <button id="ctCopy">复制</button>
+  <button id="ctAll">全选</button>
+</div>
 <div id="loader"><div class="spin"></div><div id="loaderTxt">正在解析…</div></div>
 <input type="file" id="picker" multiple hidden
   accept=".txt,.text,.md,.markdown,.mdown,.docx,.docm,.epub,.rtf,.html,.htm,.xhtml,.json,.csv,.log,.xml,.yml,.yaml,.ini,.css,.js,.ts,.py,.java,.c,.cpp,.h,.tex,.srt,.ass">
@@ -1463,6 +1484,8 @@ function showReader(){
 }
 function backToShelf(){
   saveProgress();
+  clearSel();
+  setUI(false);
   $('#reader').classList.add('hidden');
   $('#shelf').classList.remove('hidden');
   state.cur = null;
@@ -1516,7 +1539,7 @@ async function openBook(id){
       const ok = await new Promise(resolve => {
         showModal({
           title: '无痕阅读',
-          body: '<p>无痕模式下打开的书会从书架移除，本次会话内仍可阅读，退出后不再保留。</p>',
+          body: '<p>打开的书会从书架移除，退出无痕后不再保留。</p>',
           buttons: [
             { text: '取消', onClick: () => { resolve(false); } },
             { text: '继续', primary: true, onClick: () => { resolve(true); } }
@@ -1533,6 +1556,7 @@ async function openBook(id){
   state.cur = b;
   $('#tbTitle').textContent = b.title;
   $('#tbTag').hidden = !(state.incognito && b._temp);
+  clearSel();
   renderContent();
   showReader();
   setUI(false);
@@ -1596,14 +1620,58 @@ $('#scroller').addEventListener('scroll', () => {
 
 /* 点击分区 */
 $('#scroller').addEventListener('click', e => {
-  const sel = window.getSelection();
-  if (sel && String(sel).length) return;
+  if (state.selFired){ state.selFired = false; return; }
+  if (SEL.els.length){ clearSel(); return; }
+  if (e.target.closest('#copytool')) return;
   if (e.target.closest('a')) return;
   const w = window.innerWidth;
   const x = e.clientX;
   if (x < w * 0.26) pageBy(-1);
   else if (x > w * 0.74) pageBy(1);
   else toggleUI();
+});
+
+/* ---------- 长按选中（只在阅读区内生效） ---------- */
+(function(){
+  const sc = $('#scroller');
+  let timer = null, sx = 0, sy = 0;
+
+  const cancel = () => { if (timer){ clearTimeout(timer); timer = null; } };
+
+  sc.addEventListener('pointerdown', e => {
+    if (e.target.closest('#copytool')) return;
+    cancel();
+    sx = e.clientX; sy = e.clientY;
+    const target = e.target;
+    timer = setTimeout(() => {
+      timer = null;
+      const blk = blockAt(target);
+      if (!blk) return;
+      state.selFired = true;
+      SEL.anchor = blk;
+      selectScope(0);
+      showTool();
+      if (navigator.vibrate) { try { navigator.vibrate(12); } catch(_){} }
+    }, 480);
+  });
+  sc.addEventListener('pointermove', e => {
+    if (timer && (Math.abs(e.clientX - sx) > 8 || Math.abs(e.clientY - sy) > 8)) cancel();
+  });
+  sc.addEventListener('pointerup', cancel);
+  sc.addEventListener('pointercancel', cancel);
+  sc.addEventListener('pointerleave', cancel);
+  // 滚动时收起
+  sc.addEventListener('scroll', () => { if (SEL.els.length) clearSel(); }, { passive: true });
+  sc.addEventListener('contextmenu', e => { e.preventDefault(); });
+})();
+
+$('#ctCopy').addEventListener('click', e => { e.stopPropagation(); copySel(); });
+$('#ctAll').addEventListener('click', e => {
+  e.stopPropagation();
+  const next = Math.min(SEL.level + 1, 2);
+  if (next === SEL.level){ toast('已经是全部内容'); return; }
+  selectScope(next);
+  showTool();
 });
 function pageBy(dir){
   const sc = $('#scroller');
@@ -2004,6 +2072,97 @@ function openBookMenu(id){
 }
 
 /* ============================================================
+   19.4 自选文本：长按选段 → 复制 / 全选（段→章→全书）
+   ============================================================ */
+const SEL = { els: [], level: 0, anchor: null, text: '', x: 0, y: 0 };
+const SEL_SCOPE = ['1 段', '1 章', '全书'];
+
+function clearSel(){
+  SEL.els.forEach(el => el.classList.remove('sel'));
+  SEL.els = []; SEL.level = 0; SEL.anchor = null; SEL.text = '';
+  const t = $('#copytool');
+  if (t) t.classList.remove('on');
+}
+function topBlocks(){
+  const root = $('#content');
+  return root ? Array.prototype.slice.call(root.children) : [];
+}
+function blockAt(node){
+  const root = $('#content');
+  while (node && node.parentNode !== root) node = node.parentNode;
+  return (node && node !== root) ? node : null;
+}
+const isHead = el => !!el && /^H[1-6]$/.test(el.nodeName);
+
+function selectScope(level){
+  const all = topBlocks();
+  const i = all.indexOf(SEL.anchor);
+  if (i < 0){ clearSel(); return; }
+  let els;
+  if (level === 0){
+    els = [all[i]];
+  } else if (level === 1){
+    let s = i;
+    while (s > 0 && !isHead(all[s])) s--;
+    if (!isHead(all[s])) s = 0;
+    let e = s + 1;
+    while (e < all.length && !isHead(all[e])) e++;
+    els = all.slice(s, e);
+  } else {
+    els = all.slice();
+  }
+  SEL.els.forEach(x => x.classList.remove('sel'));
+  SEL.els = els;
+  els.forEach(x => x.classList.add('sel'));
+  SEL.level = level;
+  SEL.text = els.map(x => (x.innerText || '').trim()).filter(Boolean).join('\n\n');
+  $('#ctCap').textContent = '已选 ' + SEL_SCOPE[level] + ' · ' + SEL.text.length + ' 字';
+}
+
+function showTool(){
+  const t = $('#copytool');
+  t.classList.add('on');
+  const w = t.offsetWidth, h = t.offsetHeight;
+  const vw = window.innerWidth, vh = window.innerHeight;
+  let left = (vw - w) / 2, top = vh / 2;
+  if (SEL.els.length){
+    const a = SEL.els[0].getBoundingClientRect();
+    const b = SEL.els[SEL.els.length - 1].getBoundingClientRect();
+    if (b.bottom - a.top > vh * 0.6 || a.top - h - 10 < 62){
+      top = vh - h - 84;                       // 上方放不下：贴底，绝不遮正文
+      left = (vw - w) / 2;
+    } else {
+      left = clamp((Math.max(a.left, 0) + Math.min(b.right, vw)) / 2 - w / 2, 12, vw - w - 12);
+      top = a.top - h - 10;
+    }
+  }
+  t.style.left = left + 'px';
+  t.style.top = top + 'px';
+}
+
+async function copySel(){
+  const text = SEL.text || '';
+  if (!text){ toast('没有可复制的内容'); return; }
+  let ok = false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    }
+  } catch(e){}
+  if (!ok){
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta);
+    try { ta.select(); document.execCommand('copy'); ok = true; } catch(e){}
+    ta.remove();
+  }
+  toast(ok ? '已复制 ' + text.length + ' 字' : '复制失败，请重试');
+}
+
+/* ============================================================
    19.5 无痕阅读 / 私密空间
    ============================================================ */
 function setIncognito(on){
@@ -2041,8 +2200,8 @@ function vaultGate(){
 
   if (!saved){
     showModal({
-      title: '设置私密空间密码',
-      body: '<p>之后长按首页「亿阅」标题输入密码进入。</p><p>私密空间里的书不会出现在书架。</p>',
+      title: '设置密码',
+      body: '',
       input: { placeholder: '至少 4 位' },
       buttons: [
         { text: '取消' },
@@ -2062,7 +2221,7 @@ function vaultGate(){
 
   showModal({
     title: '私密空间',
-    body: '<p>输入密码进入。</p>',
+    body: '',
     input: { placeholder: '密码' },
     buttons: [
       { text: '取消' },

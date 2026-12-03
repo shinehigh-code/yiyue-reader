@@ -46,8 +46,8 @@ echo "== 链接资源 =="
   --java out/gen \
   --min-sdk-version 23 \
   --target-sdk-version 34 \
-  --version-code 2 \
-  --version-name 1.1 \
+  --version-code 3 \
+  --version-name 1.2 \
   --auto-add-overlay
 
 echo "== 编译 Java =="
@@ -80,8 +80,8 @@ if [ ! -f "$KS" ]; then
 fi
 mkdir -p "$REPO/dist"
 "$JAVA" -jar "$SIGNER_JAR" sign --ks "$KS" --ks-pass pass:android --key-pass pass:android \
-  --min-sdk-version 23 --out "$REPO/dist/yiyue-v1.1.apk" out/aligned.apk
-rm -f "$REPO/dist/yiyue-v1.1.apk.idsig"
+  --min-sdk-version 23 --out "$REPO/dist/yiyue-v1.2.apk" out/aligned.apk
+rm -f "$REPO/dist/yiyue-v1.2.apk.idsig"
 
 echo "== 完成 =="
-ls -lh "$REPO/dist/yiyue-v1.1.apk"
+ls -lh "$REPO/dist/yiyue-v1.2.apk"

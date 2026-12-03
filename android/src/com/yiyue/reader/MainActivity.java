@@ -64,6 +64,16 @@ public class MainActivity extends Activity {
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setVerticalScrollBarEnabled(false);
 
+        // 关掉 WebView 自带的长按选中与上下文菜单，选择交给页面自己处理
+        web.setLongClickable(false);
+        web.setHapticFeedbackEnabled(true);
+        web.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View v) {
+                return true;   // 吞掉原生长按，避免弹出系统复制菜单
+            }
+        });
+
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
