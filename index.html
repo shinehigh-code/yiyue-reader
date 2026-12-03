@@ -37,6 +37,7 @@ html[data-theme="dark"]{
 html[data-theme="dark"] body{color-scheme:dark}
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{margin:0;padding:0;height:100%;overflow:hidden}
 body{
   font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei",system-ui,sans-serif;
@@ -59,10 +60,10 @@ input,textarea{font:inherit;color:inherit}
   display:flex;align-items:center;justify-content:space-between;
   padding:18px 20px 12px;flex:0 0 auto;
 }
-.brand{display:flex;align-items:baseline;gap:9px}
+.brand{display:flex;align-items:baseline;gap:9px;user-select:none;-webkit-user-select:none}
 .brand h1{margin:0;font-size:23px;letter-spacing:.1em;font-weight:600;
-  font-family:var(--reader-font)}
-.brand span{font-size:11px;color:var(--dim);letter-spacing:.06em}
+  font-family:var(--reader-font);transition:opacity .15s}
+.brand:active h1{opacity:.55}
 .pill{
   display:inline-flex;align-items:center;gap:6px;
   height:36px;padding:0 16px;border-radius:999px;
@@ -73,7 +74,16 @@ input,textarea{font:inherit;color:inherit}
 .pill:active{transform:scale(.95)}
 html[data-theme="dark"] .pill{color:#0D0F11}
 
-.shelf-meta{padding:0 20px 14px;font-size:12px;color:var(--dim);display:flex;gap:14px}
+.shelf-meta{padding:0 20px 14px;font-size:12px;color:var(--dim);
+  display:flex;align-items:center;justify-content:space-between;gap:12px}
+.meta-right{display:flex;align-items:center;gap:8px}
+.toggle{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 11px;
+  border-radius:999px;border:1px solid var(--line);background:none;
+  font-size:11.5px;color:var(--dim);transition:background .18s,color .18s,border-color .18s}
+.toggle i{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.45;
+  transition:opacity .18s}
+.toggle.on{background:var(--accent);color:var(--bg);border-color:transparent}
+.toggle.on i{opacity:1}
 .shelf-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 14px 40px}
 
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
@@ -82,6 +92,8 @@ html[data-theme="dark"] .pill{color:#0D0F11}
 @media(min-width:1100px){.grid{grid-template-columns:repeat(5,1fr)}}
 
 .book{position:relative;display:flex;flex-direction:column;gap:8px;animation:pop .3s both}
+.book.temp .cover{box-shadow:none;outline:1px dashed var(--line);outline-offset:4px}
+.book.temp .fbadge{background:rgba(255,255,255,.32)}
 @keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .cover{
   position:relative;aspect-ratio:3/4.1;border-radius:6px 12px 12px 6px;
@@ -148,6 +160,8 @@ html[data-theme="dark"] .pill{color:#0D0F11}
 .icon-btn:active{background:var(--accent-soft)}
 .tb-title{flex:1;min-width:0;font-size:14.5px;font-weight:500;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;padding:0 4px}
+.tb-tag{flex:0 0 auto;font-size:10px;letter-spacing:.06em;padding:3px 7px;border-radius:5px;
+  border:1px solid var(--line);color:var(--dim)}
 
 .scroller{position:absolute;inset:0;z-index:1;overflow-y:auto;overflow-x:hidden;
   -webkit-overflow-scrolling:touch;scroll-behavior:auto}
@@ -313,6 +327,32 @@ html[data-theme="dark"] .seg button.on{color:#0D0F11}
   line-height:1.5;backdrop-filter:blur(8px)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
+/* ============ 弹窗 ============ */
+#modal{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;
+  padding:26px;background:rgba(0,0,0,.4);backdrop-filter:blur(3px)}
+#modal.on{display:flex}
+.modal-card{width:100%;max-width:320px;background:var(--card);border-radius:18px;
+  padding:22px 20px 14px;box-shadow:0 24px 60px rgba(0,0,0,.34);
+  animation:pop2 .22s cubic-bezier(.32,.72,0,1)}
+@keyframes pop2{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+.modal-title{font-size:15px;font-weight:600;margin-bottom:10px;letter-spacing:.02em}
+.modal-body{font-size:13px;line-height:1.75;color:var(--dim);margin-bottom:18px}
+.modal-body p{margin:0 0 .6em}
+.modal-body p:last-child{margin-bottom:0}
+.modal-foot{display:flex;gap:8px;justify-content:flex-end}
+.modal-foot button{height:38px;padding:0 18px;border-radius:10px;font-size:13.5px;
+  background:var(--bg2);color:var(--text);transition:opacity .15s}
+.modal-foot button:active{opacity:.6}
+.modal-foot button.primary{background:var(--accent);color:var(--bg);font-weight:500}
+.modal-foot button.danger{color:#d24b3e}
+.modal-input{width:100%;height:44px;border-radius:11px;border:1px solid var(--line);
+  background:var(--bg2);padding:0 14px;font-size:15px;color:var(--text);outline:none;
+  letter-spacing:.12em}
+.modal-input:focus{border-color:var(--text)}
+
+/* 私密空间：标题缩小，弱化存在感 */
+.brand.vault h1{letter-spacing:.04em;font-size:18px;color:var(--dim)}
+
 /* 加载遮罩 */
 #loader{position:fixed;inset:0;z-index:95;background:var(--bg);display:flex;
   flex-direction:column;align-items:center;justify-content:center;gap:16px;
@@ -329,18 +369,34 @@ html[data-theme="dark"] .seg button.on{color:#0D0F11}
 <!-- ================= 书架 ================= -->
 <section id="shelf" class="view">
   <div class="shelf-head">
-    <div class="brand"><h1>亿阅</h1><span>LOCAL READER</span></div>
+    <div class="brand"><h1 id="brandTitle">亿阅</h1></div>
     <button class="pill" id="btnImport"><span style="font-size:16px;line-height:1">＋</span> 导入</button>
   </div>
-  <div class="shelf-meta"><span id="shelfCount">0 本</span><span id="shelfTip">支持 TXT / MD / DOCX / EPUB / RTF / HTML</span></div>
+  <div class="shelf-meta">
+    <span id="shelfCount">0 本</span>
+    <div class="meta-right">
+      <button class="toggle" id="btnIncog"><i></i>无痕</button>
+      <button class="toggle" id="btnVaultExit" hidden>退出</button>
+    </div>
+  </div>
   <div class="shelf-body" id="shelfBody"><div class="grid" id="grid"></div></div>
 </section>
+
+<!-- ================= 通用弹窗 ================= -->
+<div id="modal">
+  <div class="modal-card">
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
 
 <!-- ================= 阅读器 ================= -->
 <section id="reader" class="view hidden">
   <div class="topbar">
     <button class="icon-btn" id="btnBack"><svg viewBox="0 0 24 24" style="width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="tb-title" id="tbTitle"></div>
+    <span class="tb-tag" id="tbTag" hidden>无痕</span>
     <button class="icon-btn" id="btnMore"><svg viewBox="0 0 24 24" style="width:22px;height:22px;fill:currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>
   </div>
   <div class="scroller" id="scroller"><article id="content"></article></div>
@@ -1089,7 +1145,13 @@ async function importFile(file){
     progress: { ratio: 0, top: 0 },
     marks: []
   };
-  await dbPut(book);
+  if (state.incognito && !state.vault){
+    book._temp = true;               // 只在内存里，退出无痕即消失
+    state.temp.unshift(book);
+  } else {
+    if (state.vault) book.vault = true;
+    await dbPut(book);
+  }
   return book;
 }
 
@@ -1121,8 +1183,92 @@ const state = {
   books: [], cur: null,
   fontSize: 18, lineHeight: 1.9, pad: 22, theme: 'light', font: 'serif',
   bgImage: '', scrim: .66, script: 'orig',
+  incognito: false,            // 无痕阅读（仅本次会话，不落盘）
+  vault: false,                // 是否处于私密空间
+  temp: [],                    // 无痕模式下的内存书
+  incogWarned: false,          // 本次会话是否已提示过"移出书架"
   uiOn: false, marks: [], markIdx: 0
 };
+
+const VAULT_KEY = 'yiyue.vault.pw';
+
+/* 只在真正需要落盘时写库；临时书与无痕模式一律跳过 */
+function persist(b){
+  if (!b || b._temp || state.incognito) return Promise.resolve();
+  return dbPut(b);
+}
+
+/* ---------------- 弹窗 ---------------- */
+function closeModal(){ $('#modal').classList.remove('on'); }
+function showModal(o){
+  $('#modalTitle').textContent = o.title || '';
+  $('#modalBody').innerHTML = o.body || '';
+  const host = $('#modalBody');
+  let inp = null;
+  if (o.input){
+    inp = document.createElement('input');
+    inp.className = 'modal-input';
+    inp.type = o.input.type || 'password';
+    inp.placeholder = o.input.placeholder || '';
+    inp.autocomplete = 'off';
+    inp.setAttribute('autocapitalize', 'off');
+    inp.setAttribute('autocorrect', 'off');
+    inp.setAttribute('spellcheck', 'false');
+    inp.style.marginTop = '2px';
+    host.appendChild(inp);
+    const err = document.createElement('div');
+    err.className = 'pw-err';
+    err.id = 'pwErr';
+    host.appendChild(err);
+  }
+  const foot = $('#modalFoot');
+  foot.innerHTML = '';
+  const buttons = o.buttons || [{ text: '知道了' }];
+  buttons.forEach(function(btn){
+    const b = document.createElement('button');
+    b.textContent = btn.text;
+    if (btn.primary) b.className = 'primary';
+    if (btn.danger) b.className = 'danger';
+    b.addEventListener('click', function(){
+      const val = inp ? inp.value : null;
+      if (btn.onClick){
+        const r = btn.onClick(val);
+        if (r === false) return;     // 返回 false 表示校验未过，保持打开
+      }
+      closeModal();
+    });
+    foot.appendChild(b);
+  });
+  $('#modal').classList.add('on');
+  if (inp){
+    setTimeout(function(){ inp.focus(); }, 140);
+    inp.addEventListener('keydown', function(e){
+      if (e.key === 'Enter'){
+        const first = $('#modalFoot button.primary') || $('#modalFoot button');
+        if (first) first.click();
+      }
+    });
+  }
+}
+function pwError(msg){
+  const el = document.getElementById('pwErr');
+  if (el) el.textContent = msg || '';
+}
+
+async function hashPw(s){
+  const txt = 'yiyue::' + s;
+  try {
+    if (window.crypto && crypto.subtle){
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt));
+      return Array.prototype.map.call(new Uint8Array(buf), function(x){
+        return ('0' + x.toString(16)).slice(-2);
+      }).join('');
+    }
+  } catch(e){}
+  let h = 5381;
+  for (let i = 0; i < txt.length; i++) h = ((h << 5) + h + txt.charCodeAt(i)) | 0;
+  return 'f' + Math.abs(h).toString(16);
+}
 
 const FONTS = {
   serif: '"Songti SC","SimSun","Source Han Serif SC","Noto Serif CJK SC",Georgia,serif',
@@ -1230,29 +1376,47 @@ async function setBgFromFile(file){
   return true;
 }
 
+function updateShelfChrome(count){
+  const wrap = $('.brand');
+  if (wrap) wrap.classList.toggle('vault', state.vault);
+  $('#brandTitle').textContent = state.vault ? '私密空间' : '亿阅';
+  $('#shelfCount').textContent = count + ' 本';
+  const inc = $('#btnIncog');
+  inc.classList.toggle('on', state.incognito);
+  inc.hidden = state.vault;
+  $('#btnVaultExit').hidden = !state.vault;
+}
+
 async function renderShelf(){
-  state.books = (await dbAll()).sort((a, b) => (b.lastRead || b.addedAt) - (a.lastRead || a.addedAt));
-  const grid = $('#grid');
-  $('#shelfCount').textContent = state.books.length + ' 本';
-  if (!state.books.length){
-    grid.innerHTML = '';
-    $('#shelfBody').innerHTML =
-      '<div class="empty"><div class="ico">書</div>' +
-      '<h3>书架还是空的</h3>' +
-      '<p>点击右上角「导入」，选择手机里的文档<br>文件只保存在本机，不会上传</p>' +
-      '<div class="chips"><span class="chip">TXT</span><span class="chip">Markdown</span>' +
-      '<span class="chip">DOCX</span><span class="chip">EPUB</span><span class="chip">RTF</span>' +
-      '<span class="chip">HTML</span><span class="chip">CSV/JSON/LOG</span></div></div>';
+  const all = await dbAll();
+  state.all = all;
+  const byTime = (a, b) => (b.lastRead || b.addedAt) - (a.lastRead || a.addedAt);
+  state.books = all.filter(b => !b.vault).sort(byTime);
+  const vaultBooks = all.filter(b => b.vault).sort(byTime);
+
+  let list;
+  if (state.vault) list = vaultBooks;
+  else if (state.incognito) list = state.temp.concat(state.books);
+  else list = state.books;
+
+  updateShelfChrome(list.length);
+
+  if (!list.length){
+    const msg = state.vault ? '私密空间是空的'
+      : state.incognito ? '无痕阅读中，导入的书不会留下'
+      : '书架还是空的';
+    $('#shelfBody').innerHTML = '<div class="empty"><div class="ico">書</div><h3>' + msg + '</h3></div>';
     return;
   }
   $('#shelfBody').innerHTML = '<div class="grid" id="grid"></div>';
   const g = $('#grid');
-  g.innerHTML = state.books.map((b, i) => {
+  g.innerHTML = list.map((b, i) => {
     const pgs = Math.round((b.progress && b.progress.ratio || 0) * 100);
-    return '<div class="book" data-id="' + b.id + '" style="animation-delay:' + Math.min(i * 26, 260) + 'ms">' +
+    const isTemp = !!b._temp;
+    return '<div class="book' + (isTemp ? ' temp' : '') + '" data-id="' + b.id + '" style="animation-delay:' + Math.min(i * 26, 260) + 'ms">' +
       '<div class="cover" style="' + coverStyle(b.title) + '">' +
         '<div class="ct">' + esc(b.title) + '</div>' +
-        '<div class="cb"><span class="fbadge">' + esc(b.format) + '</span><span class="ring">' + pgs + '%</span></div>' +
+        '<div class="cb"><span class="fbadge">' + (isTemp ? '临时' : esc(b.format)) + '</span><span class="ring">' + pgs + '%</span></div>' +
       '</div>' +
       '<div class="bt">' + esc(b.title) + '</div>' +
       '<div class="bm"><span>' + fmtSize(b.size) + '</span><span class="mini-bar"><i style="width:' + pgs + '%"></i></span></div>' +
@@ -1340,10 +1504,35 @@ function setScript(mode){
 }
 
 async function openBook(id){
-  const b = await dbGet(id);
+  let b = state.temp.find(x => x.id === id);
+  let fromDb = false;
+  if (!b){ b = await dbGet(id); fromDb = true; }
   if (!b){ toast('这本书不存在了'); return; }
+
+  // 无痕模式下打开书架里的书：转成内存书，从书架移除
+  if (fromDb && state.incognito && !state.vault && !b.vault){
+    if (!state.incogWarned){
+      state.incogWarned = true;
+      const ok = await new Promise(resolve => {
+        showModal({
+          title: '无痕阅读',
+          body: '<p>无痕模式下打开的书会从书架移除，本次会话内仍可阅读，退出后不再保留。</p>',
+          buttons: [
+            { text: '取消', onClick: () => { resolve(false); } },
+            { text: '继续', primary: true, onClick: () => { resolve(true); } }
+          ]
+        });
+      });
+      if (!ok) return;
+    }
+    await dbDel(id);
+    b._temp = true;
+    state.temp.unshift(b);
+  }
+
   state.cur = b;
   $('#tbTitle').textContent = b.title;
+  $('#tbTag').hidden = !(state.incognito && b._temp);
   renderContent();
   showReader();
   setUI(false);
@@ -1366,7 +1555,7 @@ async function openBook(id){
     localStorage.setItem('yiyue.hint', '1');
   }
   b.lastRead = Date.now();
-  dbPut(b);
+  persist(b);
 }
 
 function setUI(on){
@@ -1396,7 +1585,7 @@ function saveProgress(){
   const max = sc.scrollHeight - sc.clientHeight;
   state.cur.progress = { ratio: max > 0 ? clamp(sc.scrollTop / max, 0, 1) : 0, top: sc.scrollTop };
   state.cur.lastRead = Date.now();
-  dbPut(state.cur).catch(() => {});
+  persist(state.cur);          // 无痕/临时书不落盘
 }
 $('#scroller').addEventListener('scroll', () => {
   updateProgress();
@@ -1718,13 +1907,17 @@ function renderSettings(){
    19. 更多菜单 / 书籍操作
    ============================================================ */
 function renderMore(){
+  const cur = state.cur || {};
+  const isTemp = !!cur._temp;
   openSheet('操作', '<div class="act-list">' +
     '<button data-m="toc"><span class="ai">☰</span>目录</button>' +
     '<button data-m="search"><span class="ai">⌕</span>全文搜索</button>' +
     '<button data-m="marks"><span class="ai">🔖</span>书签</button>' +
     '<button data-m="settings"><span class="ai">Aa</span>阅读设置</button>' +
     '<button data-m="top"><span class="ai">↑</span>回到开头</button>' +
-    '<button data-m="del" class="danger"><span class="ai">✕</span>从书架移除</button>' +
+    (state.vault ? '' : '<button data-m="incog"><span class="ai">◐</span>无痕阅读：' + (state.incognito ? '开' : '关') + '</button>') +
+    (isTemp ? '<button data-m="del" class="danger"><span class="ai">✕</span>丢弃这本</button>'
+            : '<button data-m="del" class="danger"><span class="ai">✕</span>从书架移除</button>') +
     '</div>', () => {
       $$('#sheetBody [data-m]').forEach(b => b.addEventListener('click', () => {
         const m = b.dataset.m;
@@ -1734,27 +1927,45 @@ function renderMore(){
         else if (m === 'marks') renderMarks();
         else if (m === 'settings') renderSettings();
         else if (m === 'top') $('#scroller').scrollTo({ top: 0, behavior: 'smooth' });
+        else if (m === 'incog') setIncognito(!state.incognito);
         else if (m === 'del') removeBook(state.cur.id);
       }));
     });
 }
 async function removeBook(id){
-  const b = state.books.find(x => x.id === id) || state.cur;
+  const b = state.temp.find(x => x.id === id) || (state.all || []).find(x => x.id === id) || state.cur;
   if (!b) return;
-  if (!confirm('确定从书架移除《' + b.title + '》？\n阅读进度与书签将一并删除，原文件不受影响。')) return;
+  const ok = await new Promise(resolve => {
+    showModal({
+      title: '移除书籍',
+      body: '<p>《' + esc(b.title) + '》将从书架移除，阅读进度与书签一并删除。</p><p>原始文件不受影响。</p>',
+      buttons: [
+        { text: '取消', onClick: () => { resolve(false); } },
+        { text: '移除', danger: true, onClick: () => { resolve(true); } }
+      ]
+    });
+  });
+  if (!ok) return;
   await dbDel(id);
+  state.temp = state.temp.filter(x => x.id !== id);
   toast('已移除');
-  backToShelf();
+  if (state.cur && state.cur.id === id) backToShelf();
+  else renderShelf();
 }
 function openBookMenu(id){
-  const b = state.books.find(x => x.id === id);
+  const b = state.temp.find(x => x.id === id) || (state.all || []).find(x => x.id === id);
   if (!b) return;
+  const isTemp = !!b._temp;
+  const extra = isTemp ? '' :
+    (state.vault
+      ? '<button data-a="unvault"><span class="ai">−</span>移出私密空间</button>'
+      : '<button data-a="vault"><span class="ai">+</span>移入私密空间</button>');
   openSheet(b.title, 
     '<div style="display:flex;gap:14px;padding:4px 0 16px;border-bottom:1px solid var(--line)">' +
       '<div style="width:64px;height:88px;border-radius:4px 8px 8px 4px;flex:0 0 auto;' +
         coverStyle(b.title) + '"></div>' +
       '<div style="font-size:12.5px;color:var(--dim);line-height:1.9">' +
-        '<div style="color:var(--text);font-size:13.5px;margin-bottom:2px">' + esc(b.format) + ' · ' + fmtSize(b.size) + '</div>' +
+        '<div style="color:var(--text);font-size:13.5px;margin-bottom:2px">' + (isTemp ? '临时 · ' : '') + esc(b.format) + ' · ' + fmtSize(b.size) + '</div>' +
         '约 ' + (b.chars || 0).toLocaleString() + ' 字<br>' +
         (b.toc && b.toc.length ? b.toc.length + ' 个章节' : '无章节结构') + '<br>' +
         '已读 ' + ((b.progress && b.progress.ratio || 0) * 100).toFixed(1) + '%</div>' +
@@ -1762,7 +1973,8 @@ function openBookMenu(id){
     '<div class="act-list">' +
       '<button data-a="open"><span class="ai">▷</span>' + ((b.progress && b.progress.ratio > 0.01) ? '继续阅读' : '开始阅读') + '</button>' +
       '<button data-a="reset"><span class="ai">↺</span>从头开始</button>' +
-      '<button data-a="del" class="danger"><span class="ai">✕</span>从书架移除</button>' +
+      extra +
+      '<button data-a="del" class="danger"><span class="ai">✕</span>' + (isTemp ? '丢弃这本' : '从书架移除') + '</button>' +
     '</div>', () => {
       $$('#sheetBody [data-a]').forEach(btn => btn.addEventListener('click', async () => {
         const a = btn.dataset.a;
@@ -1770,18 +1982,124 @@ function openBookMenu(id){
         if (a === 'open') openBook(b.id);
         else if (a === 'reset'){
           b.progress = { ratio: 0, top: 0 };
-          await dbPut(b);
+          await persist(b);
           toast('进度已重置');
           renderShelf();
-        } else if (a === 'del') removeBook(b.id);
+        } else if (a === 'vault'){
+          b.vault = true;
+          await dbPut(b);
+          toast('已移入私密空间');
+          renderShelf();
+        } else if (a === 'unvault'){
+          b.vault = false;
+          await dbPut(b);
+          toast('已移出私密空间');
+          renderShelf();
+        } else if (a === 'del'){
+          if (isTemp){ state.temp = state.temp.filter(x => x.id !== b.id); toast('已丢弃'); renderShelf(); }
+          else removeBook(b.id);
+        }
       }));
     });
+}
+
+/* ============================================================
+   19.5 无痕阅读 / 私密空间
+   ============================================================ */
+function setIncognito(on){
+  if (state.vault) return;
+  if (state.incognito === on) return;
+  state.incognito = on;
+  if (!on){
+    const n = state.temp.length;
+    state.temp = [];
+    if (n) toast('已结束无痕，清理 ' + n + ' 本临时书');
+    else toast('已结束无痕');
+  } else {
+    toast('无痕阅读已开启');
+  }
+  if (state.cur) $('#tbTag').hidden = !(on && state.cur._temp);
+  if (state.books.length || state.temp.length || state.vault) renderShelf();
+  else renderShelf();
+}
+
+function enterVault(){
+  state.vault = true;
+  state.incognito = false;
+  if (state.cur) $('#tbTag').hidden = true;
+  renderShelf();
+  toast('已进入私密空间');
+}
+function exitVault(){
+  state.vault = false;
+  renderShelf();
+}
+
+function vaultGate(){
+  if (state.vault){ exitVault(); return; }
+  const saved = localStorage.getItem(VAULT_KEY);
+
+  if (!saved){
+    showModal({
+      title: '设置私密空间密码',
+      body: '<p>之后长按首页「亿阅」标题输入密码进入。</p><p>私密空间里的书不会出现在书架。</p>',
+      input: { placeholder: '至少 4 位' },
+      buttons: [
+        { text: '取消' },
+        { text: '保存', primary: true, onClick: function(v){
+            if (!v || v.length < 4){ pwError('请至少输入 4 位'); return false; }
+            hashPw(v).then(function(h){
+              try { localStorage.setItem(VAULT_KEY, h); } catch(e){}
+              closeModal();
+              enterVault();
+            });
+            return false;
+          } }
+      ]
+    });
+    return;
+  }
+
+  showModal({
+    title: '私密空间',
+    body: '<p>输入密码进入。</p>',
+    input: { placeholder: '密码' },
+    buttons: [
+      { text: '取消' },
+      { text: '进入', primary: true, onClick: function(v){
+          const val = v || '';
+          hashPw(val).then(function(h){
+            if (h === localStorage.getItem(VAULT_KEY)){ closeModal(); enterVault(); }
+            else pwError('密码不对，再试一次');
+          });
+          return false;
+        } }
+    ]
+  });
 }
 
 /* ============================================================
    20. 事件绑定
    ============================================================ */
 $('#btnImport').addEventListener('click', () => $('#picker').click());
+$('#btnIncog').addEventListener('click', () => setIncognito(!state.incognito));
+$('#btnVaultExit').addEventListener('click', exitVault);
+
+/* 长按标题 1.4 秒进入私密空间（入口刻意藏起来） */
+(function(){
+  const el = $('.brand');
+  let t = null;
+  const stop = () => { if (t){ clearTimeout(t); t = null; } };
+  el.addEventListener('pointerdown', () => {
+    if (state.vault) return;
+    stop();
+    t = setTimeout(() => { t = null; vaultGate(); }, 1400);
+  });
+  el.addEventListener('pointerup', stop);
+  el.addEventListener('pointerleave', stop);
+  el.addEventListener('pointercancel', stop);
+  el.addEventListener('contextmenu', e => e.preventDefault());
+})();
 $('#picker').addEventListener('change', e => {
   const files = e.target.files;
   handleFiles(files);
@@ -1867,6 +2185,8 @@ async function seedSample(){
       '- 字号、行距、边距、字体（宋/黑/楷）、浅色/深色两套主题全部可调',
       '- 背景图：在设置里选一张图当阅读背景，遮罩浓度自己调，字仍然看得清',
       '- 简繁互译：设置里切「原文 / 简体 / 繁体」，整本即时转，不影响原文件',
+      '- 无痕阅读：首页或阅读菜单里开启，之后导入的书不落盘，退出即清空',
+      '- 私密空间：长按首页「亿阅」标题，设置密码后进入；里面的书不出现在书架',
       '- 进度自动保存，下次打开回到原处',
       '',
       '## 关于速度',
@@ -1900,11 +2220,13 @@ async function seedSample(){
   try { await seedSample(); } catch(e){}
   await renderShelf();
   window.__yiyueBack = function(){
+    if ($('#modal').classList.contains('on')){ closeModal(); return true; }
     if ($('#sheet').classList.contains('on')){ closeSheet(); return true; }
     if (!$('#reader').classList.contains('hidden')){ backToShelf(); return true; }
+    if (state.vault){ exitVault(); return true; }
     return false;
   };
-  window.__yiyue = { openBook, renderShelf, renderToc, renderSettings, renderSearch, state, setUI, handleFiles, setBgFromFile, applySettings, setScript, renderContent };
+  window.__yiyue = { openBook, renderShelf, renderToc, renderSettings, renderSearch, state, setUI, handleFiles, setBgFromFile, applySettings, setScript, renderContent, setIncognito, vaultGate, enterVault, exitVault, showModal, closeModal };
 })();
 
 })();

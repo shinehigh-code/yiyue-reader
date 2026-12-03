@@ -46,8 +46,8 @@ echo "== 链接资源 =="
   --java out/gen \
   --min-sdk-version 23 \
   --target-sdk-version 34 \
-  --version-code 1 \
-  --version-name 1.0 \
+  --version-code 2 \
+  --version-name 1.1 \
   --auto-add-overlay
 
 echo "== 编译 Java =="
@@ -62,7 +62,8 @@ find out/classes -name '*.class' > out/classes.txt
   --lib "$ANDROID_JAR" --min-api 23 --output out/dex $(cat out/classes.txt)
 
 echo "== 组装 =="
-python - <<'PY'
+PY="$(command -v python3 || command -v python || command -v py)"
+"$PY" - <<'PY'
 import zipfile
 with zipfile.ZipFile('out/base.apk', 'a', zipfile.ZIP_DEFLATED) as z:
     z.write('out/dex/classes.dex', 'classes.dex')
@@ -79,8 +80,8 @@ if [ ! -f "$KS" ]; then
 fi
 mkdir -p "$REPO/dist"
 "$JAVA" -jar "$SIGNER_JAR" sign --ks "$KS" --ks-pass pass:android --key-pass pass:android \
-  --min-sdk-version 23 --out "$REPO/dist/yiyue-v1.0.apk" out/aligned.apk
-rm -f "$REPO/dist/yiyue-v1.0.apk.idsig"
+  --min-sdk-version 23 --out "$REPO/dist/yiyue-v1.1.apk" out/aligned.apk
+rm -f "$REPO/dist/yiyue-v1.1.apk.idsig"
 
 echo "== 完成 =="
-ls -lh "$REPO/dist/yiyue-v1.0.apk"
+ls -lh "$REPO/dist/yiyue-v1.1.apk"
